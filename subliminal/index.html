@@ -77,6 +77,7 @@ canvas#noise{position:absolute;inset:0;width:100%;height:100%;image-rendering:pi
 #faceBtns{position:absolute;left:0;right:0;bottom:-2%;display:flex;justify-content:space-between;gap:20px;padding:0 4%}
 #faceBtns .btn{flex:1;font-size:clamp(20px,4vw,34px)}
 #patchTxt{font-size:clamp(16px,2.6vw,24px);line-height:1.08;text-align:left;white-space:pre-wrap;max-width:min(760px,94vw);color:#b9c2b0;max-height:84vh;overflow:hidden}
+#loadTxt{white-space:pre;font-size:clamp(20px,3.4vw,34px);color:#b9c2b0;text-align:left;min-width:min(520px,88vw)}
 #danger{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 22%,rgba(110,0,0,.9) 100%)}
 #subl{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;display:none;z-index:15;background:#000}
 @media (prefers-reduced-motion:reduce){.shake{animation:none}}
@@ -97,6 +98,7 @@ canvas#noise{position:absolute;inset:0;width:100%;height:100%;image-rendering:pi
       <div id="faceTitle" class="rgb">Are they human?</div>
       <div id="faceBtns"><button class="btn" id="fy">Yes</button><button class="btn" id="fn">No</button></div></div>
   </div>
+  <div class="screen solid" id="loading" hidden><div id="loadTxt"></div></div>
   <div class="screen solid" id="patch" hidden><div id="patchTxt"></div><button class="btn small" id="patchGo" hidden>CLICK TO BEGIN</button></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -174,7 +176,10 @@ const Snd=(()=>{
   const beat=(v)=>{tone(62,38,.16,v,'sine');setTimeout(()=>tone(54,34,.18,v*.8,'sine'),190)};
   const whisper=(pan,v)=>{const n=2+Math.floor(Math.random()*4);for(let i=0;i<n;i++)setTimeout(()=>noise(rnd(.1,.28),rnd(1500,3300),7,v||.05,pan,'bandpass'),i*rnd(100,230))};
   const breath=(pan)=>{noise(.9,900,1.2,.08,pan||0,'bandpass');setTimeout(()=>noise(1.1,700,1,.07,pan||0,'bandpass'),1300)};
-  return{init,resume,drone,hum,tin,silence,step,steps,blip,zap,door,thud,stinger,pickup,err,noise,tone,beat,whisper,breath};
+  const ring=()=>{for(let i=0;i<6;i++)setTimeout(()=>tone(i%2?1380:1180,i%2?1380:1180,.09,.07,'square'),i*110)};
+  const dial=(d)=>tone(425,425,d||1.5,.06,'sine');
+  const creak=()=>tone(180+rnd(-20,20),90,.6,.045,'sawtooth');
+  return{init,resume,drone,hum,tin,silence,step,steps,blip,zap,door,thud,stinger,pickup,err,noise,tone,beat,whisper,breath,ring,dial,creak};
 })();
 
 /* ============ PROCEDURAL TEXTURES ============ */
@@ -210,6 +215,7 @@ function buildTextures(){
   TX.grey=mk(16,16,(g,w,h)=>{grain(g,w,h,128,128,128,20)});
   TX.paper=mk(32,32,(g)=>{g.fillStyle='#d6cfb4';g.fillRect(0,0,32,32);g.fillStyle='#555';for(let y=5;y<28;y+=4)g.fillRect(4,y,rnd(14,24)|0,1)});
   TX.exit=mk(32,16,(g)=>{g.fillStyle='#052a10';g.fillRect(0,0,32,16);g.fillStyle='#3dff7a';g.font='bold 11px monospace';g.fillText('EXIT',3,12)});
+  TX.face=mk(32,32,(g)=>{g.fillStyle='#000';g.fillRect(0,0,32,32);g.fillStyle='#b8b8b2';g.beginPath();g.ellipse(16,16,9,13,0,0,7);g.fill();g.fillStyle='#000';g.beginPath();g.ellipse(12,13,3,2.2,0,0,7);g.ellipse(20,13,3,2.2,0,0,7);g.fill();g.fillRect(12,21,8,4)});
   ['red:#a82a22','blue:#2a4fb0','green:#2fa24a','yellow:#d9b832','pink:#ff3fd0','black:#111'].forEach(s=>{
     const[n,c]=s.split(':');TX[n]=mk(8,8,(g)=>{g.fillStyle=c;g.fillRect(0,0,8,8);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,0,8,1);g.fillRect(0,0,1,8)})});
 }
@@ -350,6 +356,7 @@ const once=(k,fn)=>{if(S.said[k])return false;S.said[k]=1;fn();return true};
 /* ============ MESSAGES ============ */
 function say(text,kind,dur){
   kind=kind||'dev';const log=$('#log');
+  if(kind==='game'&&Math.random()<.12)text=text.replace(/[A-Z]/g,c=>Math.random()<.08?'█▓▒░#?'[Math.random()*6|0]:c);
   const el=document.createElement('div');el.className=kind;log.appendChild(el);
   while(log.children.length>4)log.firstChild.remove();
   let i=0;const sp=kind==='game'?38:30;
@@ -521,7 +528,7 @@ function makeHuman(x,z,face,o){
   const bm=mat('black');add(.1,.14,.02,-.1,1.74,.22,bm);add(.1,.14,.02,.1,1.74,.22,bm);add(.2,.05,.02,0,1.6,.22,bm);
   g.position.set(x,0,z);g.rotation.y=face;
   if(o.ceil){g.rotation.z=Math.PI;g.position.y=o.h||3.4}
-  fxGroup.add(g);const h={g:g,x:x,z:z,seen:0,stat:!!o.stat};phs.push(h);return h;
+  fxGroup.add(g);const h={g:g,x:x,z:z,seen:0,stat:!!o.stat,react:!!o.stat&&!o.noReact,stare:0};phs.push(h);return h;
 }
 function removeHuman(h){fxGroup.remove(h.g);const i=phs.indexOf(h);if(i>=0)phs.splice(i,1)}
 function faceTo(x,z,tx,tz){return Math.atan2(tx-x,tz-z)}
@@ -600,6 +607,7 @@ function buildProps(){
   [156,158,160].forEach((x,i)=>B({x:x,z:90.6,y:.9,w:.9,h:.65,d:.1,tex:'screen',emit:.8,id:'mon'+(i+1),kind:'monitor',label:'READ MONITOR',reach:3.2,title:'log_viewer.exe'}));
   B({x:144,z:108,w:3,h:.9,d:1.2,tex:'wood',solid:1});
   B({x:144.6,z:108,y:.9,w:.35,h:.06,d:.5,tex:'pink',emit:.7,id:'keycard',kind:'item',item:'card',label:'TAKE KEYCARD',ex:['KEYCARD_PLACEHOLDER.']});
+  B({x:143,z:108.4,y:.9,w:.3,h:.16,d:.25,tex:'black',id:'phone',kind:'phone',label:'',reach:3.4});
   B({x:146,z:112,w:.9,h:.9,d:.9,tex:'wood',solid:1,id:'chair',label:'EXAMINE CHAIR',ex:['A chair. Warm. Still warm.']});
   B({x:162,z:96,w:1.2,h:2.2,d:.9,tex:'metal',solid:1,id:'cab',label:'EXAMINE CABINET',ex:['Filing cabinet. Every drawer is labeled PLAYER.']});
   addNote({x:136.1,y:1.4,z:98,rot:Math.PI/2,id:'n_o1',title:'day_41.txt',texts:[
@@ -631,7 +639,7 @@ function buildProps(){
   B({x:150,z:41.5,y:1.0,w:1,h:.45,d:.05,tex:'screen',emit:1});
   addNote({x:132.1,y:1.4,z:48,rot:Math.PI/2,id:'n_f',title:'devlog_999.txt',texts:[
     'DEVLOG 999\nThe last asset is the player.\nDo not press compile.\nPress compile.\nI cannot tell who is writing this.']});
-  [[136,36,0],[164,36,0],[136,60,0],[164,60,0],[142,34,0]].forEach(c=>makeHuman(c[0],c[1],faceTo(c[0],c[1],150,48),{stat:1,col:0x9a9a9a}));
+  [[136,36,0],[164,36,0],[136,60,0],[164,60,0],[142,34,0]].forEach(c=>makeHuman(c[0],c[1],faceTo(c[0],c[1],150,48),{stat:1,noReact:1,col:0x9a9a9a}));
 }
 /* ============ INTERACTION ============ */
 function target(){
@@ -655,6 +663,7 @@ function interact(){
     case'trick':useTrick(p);break;
     case'seq':pressSeq(p);break;
     case'monitor':readMonitor(p);break;
+    case'phone':answerPhone(p);break;
     case'compile':fakeErr('build.exe','COMPILE BUILD?\nThis cannot be undone.',[{t:'YES',fn:ending},{t:'YES',fn:ending}],'?');break;
     default:examine(p);
   }
@@ -683,6 +692,7 @@ function useDoor(p){
   if(id==='d1')openKeypad();
   else if(id==='d2'){if(S.flags.power)openDoor('d2');else say('// east wing: NO POWER. (fusebox, atrium)','dev')}
   else if(id==='d3'){if(S.has.card){openDoor('d3');say('// keycard accepted.','dev')}else say('// KEYCARD_PLACEHOLDER required.','dev')}
+  else if(id==='dh'){say('// door_x: locked. who locked it?','dev');if(S.hang)S.hang.seenDoor=true}
   else if(id==='d4'){if(S.flags.built)openDoor('d4');else say(S.stage>=3?'NOT YET. THE BUILD IS NOT READY. THE SERVER ROOM.':'// build incomplete.',S.stage>=3?'game':'dev')}
 }
 function useFusebox(p){
@@ -697,7 +707,9 @@ async function tele(x,z,yaw,after){
   P.x=x;P.z=z;P.yaw=yaw;P.pitch=0;checkRoom();await sleep(350);fadeTo(0,900);S.mode='play';if(after)after();
 }
 function useTrick(p){
+  if(p.id==='exitdoor'&&S.hang)finishHang(true);
   if(p.id==='exitdoor')tele(52,108,Math.PI/2,()=>say('THERE IS NO EXIT. THERE IS ONLY ROOM_01.','game'));
+  else if(!S.flags.power)tele(52,108,Math.PI/2,()=>say('YOU WENT THROUGH A DOOR. YOU CAME OUT WHERE YOU STARTED. NOT YET.','game'));
   else tele(150,91,0,()=>say(S.stage>=3?'I KNOW YOU WANTED TO SKIP AHEAD. NOT YET.':'NOT YET.','game'));
 }
 function pressSeq(p){
@@ -731,6 +743,10 @@ function checkRoom(){
 }
 function onEnterRoom(r,n){
   const st=S.stage;
+  /* anti-softlock: whatever way you got here, the way back must be open */
+  if(r==='office'&&!doors.d2.open){S.flags.power=true;openDoor('d2')}
+  if(r==='server'&&!doors.d3.open)openDoor('d3');
+  if((r==='corrF'||r==='final')&&!doors.d4.open){S.flags.built=true;openDoor('d4')}
   if(r==='spawn'){
     if(n===1){
       if(finished)setTimeout(()=>say('PLAYER CONNECTED. THE GAME IS READY.','game'),1500);
@@ -761,7 +777,7 @@ function onEnterRoom(r,n){
     }
   }
   else if(r==='storage'){
-    if(n===1)setTimeout(()=>say('// storage: inventory incomplete.','dev'),1200);
+    if(n===1){setTimeout(()=>say('// storage: inventory incomplete.','dev'),1200);startHang()}
     else if(n===2){
       grid[gi(27,16)]=0;grid[gi(27,15)]=0;RS.storage.wall='proto';buildWorld();
       const fc=props.find(p=>p.id==='fusecrate');if(fc&&fc.emptied)say('// storage was reorganized.','dev');else say('// storage was reorganized.','dev')
@@ -774,7 +790,9 @@ function onEnterRoom(r,n){
       setTimeout(()=>say('OH. YOU FOUND THE OFFICE.','game'),3000);
       setTimeout(()=>say('I HAVE BEEN WAITING TO SHOW SOMEONE.','game'),6500);
       setTimeout(()=>say('READ THE MONITORS. THEY ARE ABOUT YOU.','game'),11000);
+      setTimeout(()=>{if(S.mode==='play'&&S.curRoom==='office')startPhone()},22000);
     }else if(n===2){
+      ['mon1','mon2','mon3'].forEach(id=>{const m=props.find(p=>p.id===id);if(m)m.mesh.material=mat('face',{emit:.9})});
       const ch=props.find(p=>p.id==='chair');if(ch){ch.x=152;ch.z=106;ch.mesh.position.set(152,.45,106)}
       makeHuman(152,108.4,Math.PI,{stat:1});RS.office.wall='proto';RS.office.miss=.4;buildWorld();say('SOMEONE WAS SITTING THERE. IT WAS NOT YOU. IT WAS NEVER YOU.','game')
     }
@@ -787,6 +805,7 @@ function onEnterRoom(r,n){
   }
   else if(r==='corrF'&&n===1){
     setStage(4);Snd.silence(3);fadeTo(.0);
+    S.nooses=[[149.2,80],[149.2,72],[149.2,66]].map(c=>makeNoose(c[0],c[1],3.2,true));
     setTimeout(()=>say('YOU CAN SEE THE END FROM HERE.','game'),2800);
     setTimeout(()=>spawnEntity(150,36,'stand'),500);
     setTimeout(()=>{if(S.mode==='play'&&S.curRoom==='corrF'){spawnEntBehind();if(ent){ent.maxLife=90;ent.spd=2.3}}},8000);
@@ -795,6 +814,7 @@ function onEnterRoom(r,n){
     setTimeout(()=>say('I WAS NEVER AFRAID OF YOU.','game'),1500);
     setTimeout(()=>say('I WAS AFRAID NOBODY WOULD COME.','game'),5500);
     if(!ent)spawnEntity(150,36,'stand');
+    S.crowd={t:-1e9,hs:phs.filter(h=>h.stat&&h.z<66&&h.z>30&&h.x>130).map(h=>({h:h}))};
   }
 }
 
@@ -802,7 +822,7 @@ function onEnterRoom(r,n){
 function spawnPH(mode,dist){
   const f=fwd(),front=mode==='front',base=Math.atan2(f.z,f.x)+(front?0:Math.PI);
   for(let i=0;i<30;i++){
-    const a=base+rnd(-1.2,1.2)*(front?.3:1),r=front?(dist||rnd(5,8)):rnd(7,14),x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;
+    const a=base+rnd(-1.2,1.2)*(front?.3:1),r=dist||(front?rnd(5,8):rnd(7,14)),x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;
     if(solidCell(toCell(x),toCell(z))||propBlocks(x,z)||!los(P.x,P.z,x,z))continue;
     const rm=RS[roomOf[gi(toCell(x),toCell(z))]];const ceil=!front&&Math.random()<.25&&rm;
     const h=makeHuman(x,z,faceTo(x,z,P.x,P.z),{ceil:ceil,h:rm?rm.h:3.4});h.born=S.t;return h;
@@ -863,7 +883,7 @@ function trailRec(dt){
 function startEcho(){
   const tr=S.trail;if(S.stage<2||S.echo||!tr||tr.length<60)return;
   const delay=Math.min(16,S.t-tr[0].t-2);if(delay<7)return;
-  const a=tr[0];S.echo={h:makeHuman(a.x,a.z,0,{stat:1,col:0xb4b4b4}),delay:delay,born:S.t,seen:0};
+  const a=tr[0];S.echo={h:makeHuman(a.x,a.z,0,{stat:1,noReact:1,col:0xb4b4b4}),delay:delay,born:S.t,seen:0};
 }
 function updEcho(dt){
   const e=S.echo;if(!e)return;const tr=S.trail,tt=S.t-e.delay;
@@ -877,18 +897,61 @@ function updEcho(dt){
   if(S.echo&&S.t-e.born>85){removeHuman(e.h);S.echo=null}
 }
 /* forced head turn: the camera swings round to something standing behind you */
+function buildTall(x,z){
+  const g=new THREE.Group(),bm=mat('missing',{fresh:true}),vm=mat('void',{fresh:true});
+  const add=(w,h,d,px,py,pz,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(px,py,pz);g.add(b)};
+  add(.7,2.7,.35,0,1.45,0,vm);add(.55,.55,.55,0,3.1,0,bm);add(2.4,.1,.1,0,2.5,0,bm);
+  g.position.set(x,0,z);g.rotation.y=faceTo(x,z,P.x,P.z);fxGroup.add(g);g.userData.bm=bm;return g;
+}
+/* forced head turn, escalating: 0 a figure / 1 closer / 2 hanging from the ceiling + jolt / 3 the tall thing + face / 4 double hit */
 function startTurn(){
   if(S.mode!=='play'||S.stage<2||S.turn)return;
-  const f=fwd(),x=P.x-f.x*4.5,z=P.z-f.z*4.5;
-  if(solidCell(toCell(x),toCell(z))||propBlocks(x,z))return;
-  const h=makeHuman(x,z,faceTo(x,z,P.x,P.z),{stat:1});
-  S.turn={t:0,dur:1.5,from:P.yaw,to:P.yaw+Math.PI,h:h};Snd.silence(2.6);Snd.step(0,.5);
+  const tier=Math.min(4,S.turnN||0),dist=[4.5,2.8,2.4,2.2,2.0][tier],f=fwd();let x,z,ok=false;
+  for(const k of[1,.75,.5]){x=P.x-f.x*dist*k;z=P.z-f.z*dist*k;if(!(solidCell(toCell(x),toCell(z))||propBlocks(x,z))){ok=true;break}}
+  if(!ok)return;
+  S.turnN=(S.turnN||0)+1;let kill,tall=null,pitchTo=0;
+  if(tier<=1){const h=makeHuman(x,z,faceTo(x,z,P.x,P.z),{stat:1,noReact:1});h.born=S.t;if(tier===1)h.g.rotation.z=.12;kill=()=>removeHuman(h)}
+  else if(tier===2){const rm=RS[S.curRoom],h=makeHuman(x,z,faceTo(x,z,P.x,P.z),{stat:1,noReact:1,ceil:1,h:rm?rm.h:3.2});h.born=S.t;pitchTo=.5;kill=()=>removeHuman(h)}
+  else{tall=buildTall(x,z);kill=()=>fxGroup.remove(tall)}
+  S.turn={t:0,dur:tier>=2?1.0:1.5,hold:tier===0?1.3:1.0,from:P.yaw,to:P.yaw+Math.PI,pitchTo:pitchTo,kill:kill,tier:tier,tall:tall,hit:false};
+  Snd.silence(tier>=2?1.6:2.6);if(tier<2)Snd.step(0,.5);
 }
 function stepTurn(dt){
   const T=S.turn;T.t+=dt;const k=Math.min(1,T.t/T.dur);
-  P.yaw=T.from+(T.to-T.from)*(k*k*(3-2*k));P.pitch*=.9;
-  if(T.t>T.dur+1.3){removeHuman(T.h);S.turn=null;Snd.zap(.25);
-    if(Math.random()<.6)setTimeout(()=>say(pick(['DID YOU SEE IT?','IT WAS ALWAYS THERE.','TURN AROUND AGAIN. I DARE YOU.']),'game'),700)}
+  P.yaw=T.from+(T.to-T.from)*(k*k*(3-2*k));P.pitch+=(T.pitchTo-P.pitch)*Math.min(1,dt*6);
+  if(T.tall&&Math.random()<.35)T.tall.userData.bm.uniforms.map.value=Math.random()<.5?TX.missing:TX.black;
+  if(k>=1&&!T.hit){T.hit=true;
+    if(T.tier===1){Snd.thud();glitchFlash(70);flick(.6)}
+    else if(T.tier===2)scareHit(1);
+    else if(T.tier>=3)scareHit(2);
+    if(T.tier>=4)setTimeout(()=>scareHit(2),950);
+  }
+  if(T.t>T.dur+T.hold){T.kill();P.pitch=0;S.turn=null;Snd.zap(.25);
+    const L=['DID YOU SEE IT?','IT WAS CLOSER THAT TIME.','IT IS ALWAYS CLOSER THAT TIME.','LOOK AT ME WHEN I AM TALKING TO YOU.','I CAN DO THIS FOREVER.'][T.tier];
+    if(Math.random()<.75)setTimeout(()=>say(L,'game'),700)}
+}
+function scareHit(lv){
+  Snd.stinger();glitchFlash(reduceFx?40:110);vGlitch('tear');dng=Math.max(dng,.85);
+  if(lv>=2)flashFace(true,120);
+}
+/* idle figures react: stare at one and it turns to you, then leaves; walk into one and something answers */
+function updStatics(dt){
+  if(S.mode!=='play')return;
+  for(const h of phs.slice()){
+    if(!h.react)continue;
+    const dx=P.x-h.x,dz=P.z-h.z,d=Math.hypot(dx,dz),seen=facing(h.x,h.z)>.6&&d<14&&los(P.x,P.z,h.x,h.z);
+    h.stare=seen?(h.stare||0)+dt:Math.max(0,(h.stare||0)-dt*.5);
+    if(d<1.25){removeHuman(h);scareHit(1);vGlitch('hue');
+      say(S.stage>=2?'YOU CANNOT WALK THROUGH PEOPLE.':'// collision: object deleted.',S.stage>=2?'game':'dev');
+      setTimeout(()=>{if(S.mode==='play')spawnPH('front',8)},1100);continue}
+    if(seen&&h.stare>2&&!h.turned){h.turned=true;h.g.rotation.y=Math.atan2(dx,dz);Snd.zap(.25);flick(.5);
+      if(S.stage>=2)say(pick(['IT WAS FACING THE WALL. IT WAS POLITE.','DO NOT STARE.','IT HAS NOTICED YOU NOTICING.']),'game')}
+    if(seen&&h.stare>(S.stage>=2?4.5:5.5)){
+      removeHuman(h);Snd.thud();
+      if(S.stage>=2){setTimeout(()=>{if(S.mode==='play'){spawnPH('behind',3.2);Snd.whisper(0,.08)}},1400);say('YOU WERE STARING. NOW IT IS BEHIND YOU.','game')}
+      else say('// object deleted. (it was never an object.)','dev');
+    }
+  }
 }
 /* fake hard freeze: the picture stops, the audio stutters, then something is closer */
 function startFreeze(){
@@ -902,10 +965,10 @@ function afterFreeze(){
   spawnPH('front',rnd(4.2,6));flick(.8);
 }
 /* one-frame face in the dark (rare, off with Reduce Flashing) */
-function flashFace(){
-  if(reduceFx||(S.sublN||0)>=3||S.mode!=='play')return;S.sublN=(S.sublN||0)+1;
+function flashFace(force,ms){
+  if(reduceFx)return;if(!force&&((S.sublN||0)>=3||S.mode!=='play'))return;if(!force)S.sublN=(S.sublN||0)+1;
   const c=$('#subl'),g=c.getContext('2d');if(!c._d)c._d=makeFace(g);c._d(performance.now());
-  c.style.display='block';Snd.stinger();setTimeout(()=>{c.style.display='none'},95);
+  c.style.display='block';if(!force)Snd.stinger();setTimeout(()=>{c.style.display='none'},ms||95);
 }
 /* per-frame tension: heartbeat, whispers, breathing, camera shake, looping corridor */
 function scareTick(dt){
@@ -924,6 +987,152 @@ function scareTick(dt){
     say(['// hall_d.length == 12. is it?','IT IS A LITTLE LONGER EVERY TIME.','I LIKE WATCHING YOU WALK. ONE MORE.'][S.loops-1],S.loops>1?'game':'dev');
   }
 }
+
+/* ============ SET PIECES ============ */
+function buildHangBody(){
+  const g=new THREE.Group(),m=mat('grey',{col:0xb8b8b8,emit:.3}),bm=mat('black');
+  const add=(p,w,h,d,x,y,z,mm)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mm||m);b.position.set(x,y,z);p.add(b);return b};
+  const hd=new THREE.Group();hd.position.set(0,1.7,0);hd.rotation.z=.55;g.add(hd);   // head lolls to one side
+  add(hd,.42,.5,.42,0,0,0);add(hd,.1,.14,.02,-.1,.04,.22,bm);add(hd,.1,.14,.02,.1,.04,.22,bm);add(hd,.2,.05,.02,0,-.1,.22,bm);
+  add(g,.55,.75,.3,0,1.07,0);add(g,.14,.85,.14,-.36,1.0,0);add(g,.14,.85,.14,.36,1.0,0);add(g,.18,.8,.18,-.15,.4,0);add(g,.18,.8,.18,.15,.4,0);
+  return g;
+}
+function makeNoose(x,z,H,withBody){
+  const pivot=new THREE.Group();pivot.position.set(x,H,z);fxGroup.add(pivot);const bk=mat('black'),rl=H-2.35;
+  const rope=new THREE.Mesh(new THREE.BoxGeometry(.06,rl,.06),bk);rope.position.y=-rl/2;pivot.add(rope);
+  const ring=new THREE.Mesh(new THREE.BoxGeometry(.34,.07,.34),bk);ring.position.y=1.85-H;pivot.add(ring);
+  let body=null;if(withBody){body=buildHangBody();body.position.y=.4-H;pivot.add(body)}
+  return{pivot:pivot,body:body,x:x,z:z};
+}
+const sway=(n,t)=>{n.pivot.rotation.z=Math.sin(t*.9+n.x)*.05;n.pivot.rotation.x=Math.sin(t*.7+n.z)*.03};
+
+/* 1. THE HANGING ROOM: a body on a rope, the door slams, you look back, it is gone */
+function startHang(){
+  if(S.hang)return;const H=RS.storage.h,n=makeNoose(106,63,H,true);
+  const chair=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.7),mat('wood'));chair.position.set(107.2,.3,63.4);chair.rotation.set(0,.5,1.2);fxGroup.add(chair);
+  if(!doors.dh){createDoor('dh',26,19,'z');const d=doors.dh;d.open=true;d.mesh.visible=false;props[props.length-1].label='DOOR_X'}
+  S.hang=Object.assign(n,{st:'enter',t:0,cr:2,seenDoor:false,snap:false,said:false});
+}
+function finishHang(force){
+  const H=S.hang;if(!H)return;if(H.body){H.pivot.remove(H.body);H.body=null}
+  H.st='done';if(doors.dh&&!doors.dh.open)openDoor('dh');
+}
+function updHang(dt){
+  const H=S.hang;if(!H)return;H.t+=dt;sway(H,S.t);
+  if((H.cr-=dt)<=0){H.cr=rnd(2.5,5);if(H.st!=='done'&&S.curRoom==='storage')Snd.creak()}
+  const dd=doors.dh;
+  if((H.st==='trapped'||H.st==='gone')&&S.curRoom&&S.curRoom!=='storage'){finishHang();return}
+  if(H.st==='enter'){
+    if(S.curRoom==='storage'&&(P.z<70||(H.t>18&&P.z<74.5))){
+      dd.open=false;dd.mesh.visible=true;dd.mesh.position.y=1.6;dd.anim=false;
+      Snd.thud();Snd.door();Snd.silence(1.8);flick(.9);glitchFlash(60);
+      say('[WARN] door_x changed state without input.','sys');H.st='trapped';H.t=0;
+    }
+  }else if(H.st==='trapped'){
+    if(facing(106,78)>.6&&Math.hypot(106-P.x,78-P.z)<18)H.seenDoor=true;
+    const nf=facing(H.x,H.z),d=Math.hypot(H.x-P.x,H.z-P.z);
+    if(H.body&&d<4.2&&!H.snap){H.snap=true;H.body.rotation.y=Math.atan2(P.x-H.x,P.z-H.z);Snd.zap(.3);flick(.5)}   // its body turns to face you
+    if(H.body&&((H.seenDoor&&nf<-.1)||(H.t>40&&nf<0))){H.pivot.remove(H.body);H.body=null;H.st='gone';H.t=0;Snd.creak()}
+  }else if(H.st==='gone'){
+    if(!H.said&&(facing(H.x,H.z)>.55||H.t>25)){
+      H.said=true;say('IT WAS NEVER HERE. IT WAS A PLACEHOLDER.','game');flick(.6);
+      setTimeout(()=>{openDoor('dh');H.st='done';setTimeout(()=>{if(S.mode==='play')spawnPH('front',9)},2600)},3200);
+    }
+  }
+}
+/* 2. THE PHONE: rings in the office, answer it */
+function startPhone(){
+  const ph=props.find(p=>p.id==='phone');if(!ph||S.phone)return;
+  S.phone={n:0,done:false,p:ph};ph.label='ANSWER PHONE';ringLoop();
+}
+function ringLoop(){
+  const T=S.phone;if(!T||T.done)return;
+  if(T.n++>=10){T.done=true;T.p.label='';return}
+  Snd.ring();flick(.25);setTimeout(ringLoop,1900);
+}
+async function answerPhone(p){
+  if(!S.phone||S.phone.done)return;S.phone.done=true;p.label='';S.mode='busy';
+  Snd.silence(1.2);await sleep(1300);Snd.breath(0);await sleep(2600);
+  for(const l of['HELLO, PLAYER_01.','THIS IS A COURTESY CALL FROM THE DEVELOPER.','HE IS NOT HERE. HE IS NOT ANYWHERE. I AM ANSWERING FOR HIM.','WHEN YOU HEAR THE NEXT PHONE RING, IT WILL BE IN YOUR POCKET.']){say(l,'game',5);await sleep(3700)}
+  Snd.dial(2);await sleep(2000);S.mode='play';blackout(4);setTimeout(()=>{if(S.mode==='play')spawnPH('front',4.5)},4400);
+}
+/* 3. FAKE LOADING SCREEN: the game "streams" a room it cannot find, then builds one from your memory */
+async function fakeLoad(){
+  if(S.mode!=='play'||S.stage<3)return;
+  const cand=['spawn','hub','storage','office'].filter(r=>r!==S.curRoom&&S.visits[r]);if(!cand.length)return;
+  S.mode='busy';const lg=$('#loading'),tx=$('#loadTxt');lg.hidden=false;Snd.silence(5.5);
+  try{despawnEntity();
+  const bar=p=>'['+'#'.repeat(Math.round(p/5))+'-'.repeat(20-Math.round(p/5))+'] '+p+'%',room='ROOM_'+(7+Math.floor(Math.random()*90));
+  let p=0;while(p<99){p=Math.min(99,p+Math.floor(rnd(6,22)));tx.textContent='LOADING '+room+'...\n'+bar(p);await sleep(rnd(140,320))}
+  await sleep(2200);tx.textContent+='\n\n'+room+' NOT FOUND.';await sleep(1600);
+  tx.textContent+='\nGENERATING '+room+' FROM PLAYER MEMORY...';await sleep(2000);
+  const r=pick(cand),c={spawn:[52,108,Math.PI/2],hub:[108,108,Math.PI],storage:[110,73,0],office:[150,106,Math.PI/2]}[r];
+  P.x=c[0];P.z=c[1];P.yaw=c[2];checkRoom();lg.hidden=true;S.mode='play';
+  say('THIS ROOM LOOKS FAMILIAR. YOU BUILT IT FROM MEMORY. I ONLY DREW THE PEOPLE.','game');setTimeout(()=>{if(S.mode==='play')spawnPH('front',7)},2600);
+  }catch(e){console.error(e)}finally{lg.hidden=true;if(S.mode==='busy')S.mode='play'}
+}
+/* 4. THE CROWD: figures that only move when you are not looking, and turn to face you */
+function startCrowd(){
+  if(S.crowd||S.mode!=='play'||!S.curRoom||/^corr/.test(S.curRoom))return;
+  const f=fwd(),base=Math.atan2(f.z,f.x),hs=[];
+  for(let i=0;i<40&&hs.length<6;i++){
+    const a=base+rnd(-1,1),r=rnd(9,15),x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;
+    if(solidCell(toCell(x),toCell(z))||propBlocks(x,z)||!los(P.x,P.z,x,z))continue;
+    hs.push({h:makeHuman(x,z,Math.atan2(x-P.x,z-P.z),{stat:1,noReact:1})});
+  }
+  if(hs.length<3){hs.forEach(c=>removeHuman(c.h));return}
+  S.crowd={t:0,hs:hs};
+  setTimeout(()=>say('DO NOT BLINK. THEY ARE VERY SHY.','game'),1500);
+}
+function updCrowd(dt){
+  const C=S.crowd;if(!C)return;C.t+=dt;
+  for(const c of C.hs.slice()){
+    const h=c.h;if(!phs.includes(h)){C.hs.splice(C.hs.indexOf(c),1);continue}
+    const dx=P.x-h.x,dz=P.z-h.z,d=Math.hypot(dx,dz)||1,seen=facing(h.x,h.z)>.5&&d<30&&los(P.x,P.z,h.x,h.z);
+    if(!seen){
+      if(d>3.4){h.x+=dx/d*.6*dt;h.z+=dz/d*.6*dt;h.g.position.x=h.x;h.g.position.z=h.z}
+      let df=Math.atan2(dx,dz)-h.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));h.g.rotation.y+=df*Math.min(1,dt*3);
+    }
+  }
+  if(C.t>45||!C.hs.length){C.hs.forEach(c=>removeHuman(c.h));S.crowd=null}
+}
+/* 5. NOOSE CORRIDOR: bodies hang along the last hallway; once you pass, they are gone */
+function updNooses(dt){
+  if(!S.nooses)return;
+  for(const n of S.nooses){sway(n,S.t);
+    if(n.body&&P.z<n.z-3&&facing(n.x,n.z)<-.2){n.pivot.remove(n.body);n.body=null;n.pivot.rotation.z=.25;Snd.creak()}}
+}
+
+/* ============ GLITCH LAYER ============ */
+function lowRes(ms){
+  const w=Math.round(innerWidth/innerHeight*240/5),h=48;renderer.setSize(w,h,false);U.uRes.value.set(w,h);
+  setTimeout(resize,ms);
+}
+function vGlitch(kind){
+  const c=canvas;if(!c)return;
+  if(kind==='tear'){c.style.transform='translate('+rnd(-14,14)+'px,0) skewX('+rnd(-6,6)+'deg)';setTimeout(()=>c.style.transform='',90)}
+  else if(kind==='invert'){if(reduceFx)return;c.style.filter='invert(1) contrast(1.4)';setTimeout(()=>c.style.filter='',70)}
+  else if(kind==='hue'){c.style.filter='hue-rotate('+rnd(60,300)+'deg) saturate(2.5)';setTimeout(()=>c.style.filter='',160)}
+  else if(kind==='zoom'){if(reduceFx)return;c.style.transform='scale(1.18)';setTimeout(()=>c.style.transform='',120)}
+  else if(kind==='pixel')lowRes(rnd(260,520));
+  else if(kind==='roll'){S.roll=rnd(.15,.35)*(Math.random()<.5?-1:1);setTimeout(()=>S.roll=0,rnd(500,1200))}
+  else if(kind==='fov'){S.fovK=1.5;setTimeout(()=>S.fovK=1,rnd(700,1400))}
+  else if(kind==='sink'){S.sink=1.1;setTimeout(()=>S.sink=0,rnd(900,1700))}
+  else if(kind==='cut'){fadeTo(1,30);setTimeout(()=>{P.yaw+=rnd(-.9,.9);fadeTo(0,60)},230)}
+  else if(kind==='wall'){const r=RS[S.curRoom];if(r){const o=r.miss,w=r.wall;r.miss=.95;r.wall='missing';buildWorld();setTimeout(()=>{r.miss=o;r.wall=w;buildWorld()},rnd(200,420))}}
+  else if(kind==='jitter'){props.filter(p=>p.mesh&&!p.gone&&Math.hypot(p.x-P.x,p.z-P.z)<12).slice(0,8).forEach(p=>{
+    const o=p.mesh.position.clone();p.mesh.position.x+=rnd(-.6,.6);p.mesh.position.z+=rnd(-.6,.6);p.mesh.rotation.y+=rnd(-1,1);
+    setTimeout(()=>p.mesh.position.copy(o),rnd(120,300))})}
+  Snd.zap(.1);
+}
+function glitchTick(dt){
+  if(S.gT===undefined)S.gT=rnd(8,14);S.gT-=dt;if(S.gT>0)return;
+  S.gT=rnd(5,12)*[1.6,1,.7,.5][S.stage-1];
+  const pools=[['tear','hue'],['tear','hue','zoom','pixel','invert','jitter'],['tear','hue','zoom','pixel','invert','roll','fov','cut','wall','jitter'],['tear','hue','zoom','pixel','invert','roll','fov','sink','cut','wall','jitter','input']];
+  const k=pick(pools[S.stage-1]);
+  if(k==='input'){S.invT=5;say('// input mapping reloaded.','sys')}else vGlitch(k);
+  if(S.stage>=2&&Math.random()<.4)S.hudG=1.2;
+}
 /* ============ EVENT DIRECTOR ============ */
 const DEV={1:['// TODO: fix flickering lights','// TODO: replace placeholder textures','// FIXME: footsteps playing with no source','// player.health not implemented','// NOTE: nothing is wrong with this build'],
   2:['// who is writing these comments','// debug: player is being observed','// TODO: ask player their name','// WARNING: log is writing itself','// level geometry changed since last compile']};
@@ -938,7 +1147,9 @@ const POOL={1:['flicker','zap','dev','steps'],2:['flicker','zap','steps','ph','d
   3:['flicker','zap','steps','ph','voice','blackout','ent','wall','players','err','echo','turn','freeze','subl'],4:['flicker','zap','steps','ph','voice','blackout','ent','wall','err','turn','freeze','subl','echo']};
 function flick(sec){S.flickT=reduceFx?Math.min(sec,.5):sec}
 function blackout(sec){S.blackT=sec;Snd.silence(Math.max(1,sec-.4));setTimeout(()=>{if(S.stage>=2&&S.mode==='play')Snd.steps(5,520,-.3,.3,.5)},sec*500)}
+POOL[2].push('glitch');POOL[3].push('turn');POOL[4].push('turn','turn');POOL[3].push('crowd','load','glitch');POOL[4].push('crowd','load','glitch');
 const EV={
+  crowd(){startCrowd()},load(){fakeLoad()},glitch(){vGlitch(pick(['tear','hue','zoom','pixel','wall','jitter']))},
   turn(){startTurn()},freeze(){startFreeze()},subl(){flashFace()},echo(){startEcho()},
   flicker(){flick(rnd(.6,1.4))},zap(){Snd.zap(rnd(.2,.6));glitchFlash(40)},
   steps(){const s=Math.random()<.5?-1:1;Snd.steps(6,rnd(420,560),s*.9,s*.1,.5)},
@@ -979,7 +1190,7 @@ function world(dt){
   if(S.blackT>0){S.blackT-=dt;U.uFlick.value=reduceFx?.3:.02;if(S.blackT<=0){glitchFlash(80);if(S.stage>=3&&Math.random()<.6)spawnPH('front',4.5)}}
   else if(S.flickT>0){S.flickT-=dt;U.uFlick.value=reduceFx?.55+Math.random()*.45:Math.random()<.5?.15:1}
   else U.uFlick.value=1-(S.stage-1)*.03*Math.random();
-  updPH(dt);updEntity(dt);updEcho(dt);
+  updPH(dt);updEntity(dt);updEcho(dt);updHang(dt);updCrowd(dt);updNooses(dt);updStatics(dt);
 }
 let stepClock=0,hudClock=0,noiseClock=0,fpsC=0,fpsT=0,fpsV=60;
 function update(dt){
@@ -991,6 +1202,7 @@ function update(dt){
   if(keys.KeyA){mx-=Math.cos(P.yaw);mz-=-Math.sin(P.yaw)}
   if(keys.ArrowLeft)turn+=1;if(keys.ArrowRight)turn-=1;
   if(S.turn){mx=mz=turn=0;stepTurn(dt)}
+  if(S.invT>0){S.invT-=dt;mx=-mx;mz=-mz}
   P.yaw+=turn*1.9*dt;
   const wants=mx||mz,ml=Math.hypot(mx,mz)||1,spd=keys.ShiftLeft||keys.ShiftRight?5.0:3.0;
   let moved=false;
@@ -1002,10 +1214,12 @@ function update(dt){
   const yawMoved=Math.abs(P.yaw-(S.lastYaw===undefined?P.yaw:S.lastYaw))>.002||Math.abs(P.pitch-(S.lastPitch||0))>.002;
   S.lastYaw=P.yaw;S.lastPitch=P.pitch;
   idleCheck(dt,wants||yawMoved);
-  checkRoom();world(dt);direct(dt);scareTick(dt);
+  checkRoom();world(dt);direct(dt);scareTick(dt);glitchTick(dt);
   const sh=dng*.05*(reduceFx?.3:1);
-  camera.position.set(P.x+(Math.random()-.5)*sh,EYE+Math.sin(P.bob)*.04*(wants?1:0)+(Math.random()-.5)*sh,P.z);
-  camera.rotation.order='YXZ';camera.rotation.y=P.yaw;camera.rotation.x=P.pitch;
+  S.sinkCur=(S.sinkCur||0)+((S.sink||0)-(S.sinkCur||0))*Math.min(1,dt*10);
+  const fv=72*(S.fovK||1);if(Math.abs(camera.fov-fv)>.1){camera.fov=fv;camera.updateProjectionMatrix()}
+  camera.position.set(P.x+(Math.random()-.5)*sh,EYE-S.sinkCur+Math.sin(P.bob)*.04*(wants?1:0)+(Math.random()-.5)*sh,P.z);
+  camera.rotation.order='YXZ';camera.rotation.y=P.yaw;camera.rotation.x=P.pitch;camera.rotation.z=S.roll||0;
   $('#lockhint').hidden=!!document.pointerLockElement;
   const tg=target(),pr=$('#prompt');const lbl=tg?tg.label:'';
   if(pr.dataset.l!==lbl){pr.dataset.l=lbl;pr.innerHTML=lbl?'<span>[E] '+lbl+'</span>':''}
@@ -1025,10 +1239,11 @@ function drawNoise(dt){
 function hud(dt){
   hudClock+=dt;fpsC++;fpsT+=dt;if(fpsT>=.5){fpsV=Math.round(fpsC/fpsT);fpsC=0;fpsT=0}
   if(hudClock<.25)return;hudClock=0;
-  let room=ROOMNAME[S.curRoom]||'ROOM_??',fp=String(fpsV);
+  let room=ROOMNAME[S.curRoom]||'ROOM_??',fp=String(fpsV),pos=P.x.toFixed(1)+' / '+P.z.toFixed(1);
+  if(S.hudG>0){S.hudG-=.25;room='NULL';pos='NaN / NaN';fp='-1'}
   if(S.stage>=3&&Math.random()<.06)room=pick(['YOU ARE HERE','NO_ROOM','BEHIND YOU']);
   if(S.stage>=2&&Math.random()<.03)fp='???';
-  $('#hud').innerHTML='SUBLIMINAL '+(finished?'2.0.0':'0.0.3a-DEMO')+'\nFPS    '+fp+'\nPOS    '+P.x.toFixed(1)+' / '+P.z.toFixed(1)+'\nROOM   '+room+'\n<b>PLAYERS '+S.players+'</b>';
+  $('#hud').innerHTML='SUBLIMINAL '+(finished?'2.0.0':'0.0.3a-DEMO')+'\nFPS    '+fp+'\nPOS    '+pos+'\nROOM   '+room+'\n<b>PLAYERS '+S.players+'</b>';
 }
 let lastT=performance.now();
 function frame(now){
