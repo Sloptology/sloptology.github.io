@@ -137,6 +137,19 @@ button{font:inherit;color:inherit}
 .overlay{position:fixed;inset:0;z-index:40;display:grid;place-items:center;overflow-y:auto;background:color-mix(in srgb,var(--rail) 78%,transparent);
   padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .overlay[hidden],.toast[hidden]{display:none!important}
+.card.wide{width:min(820px,100%)}
+.lv{margin:14px 0 0}.lv.locked{opacity:.55}
+.lv h3{font-family:var(--font-display);font-size:18px;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.lv h3 small{font-family:var(--font-body);font-size:13px;font-weight:400;color:var(--muted)}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.day{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;min-width:0}
+.day b{font-size:14px}.day span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.day em{font-style:normal;font-size:12px;color:var(--accent);font-family:var(--font-mono)}
+.day:hover:not(:disabled){border-color:var(--accent)}.day:disabled{cursor:not-allowed}
+.lnk{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:8px 10px;font-size:14px;text-decoration:underline}
+.trainer{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sh{font-family:var(--font-display);font-size:16px;margin:10px 0 4px}
+@media (max-width:640px){.days{grid-template-columns:1fr 1fr}}
 .card{background:var(--panel);border-radius:16px;padding:28px;width:min(560px,100%);max-height:100%;overflow-y:auto;box-shadow:var(--shadow)}
 .card h1{font-family:var(--font-display);font-weight:800;font-size:44px;line-height:1;margin:0 0 6px;letter-spacing:-.02em;text-wrap:balance}
 .card h2{font-family:var(--font-display);font-weight:800;font-size:30px;line-height:1.05;margin:0 0 4px;letter-spacing:-.01em}
@@ -181,6 +194,7 @@ button{font:inherit;color:inherit}
     <div class="brand"><span class="mark" aria-hidden="true"></span><span class="bn">Tandem</span></div>
     <div class="shift" title="Shift progress, 9:00 AM to 5:00 PM"><div class="bar"><i id="bar"></i></div><span class="clock" id="clock">9:00 AM</span></div>
     <div class="stats">
+      <span class="hide-s"><b id="where"></b></span>
       <span class="hide-s">CSAT <b id="csat">&ndash;</b></span>
       <span>Strikes <b id="strikes">0/3</b></span>
       <span class="hide-s">Solved <b id="solved">0/13</b></span>
@@ -221,12 +235,6 @@ const FIRST=["Aaliyah","Abel","Adriana","Akira","Amara","Andre","Anika","Arjun",
 const LAST=["Abbott","Adeyemi","Alvarez","Andersson","Bakshi","Barros","Bianchi","Bose","Castillo","Chen","Cohen","Dube","Duarte","Eze","Fischer","Flores","Garcia","Gill","Haddad","Hayashi","Hoang","Ibrahim","Ivanov","Jansen","Kapoor","Kim","Kowalski","Lindqvist","Lopez","Mahlangu","Marsh","Mendes","Mishra","Morales","Nakamura","Novak","Obi","Okonkwo","Park","Patel","Petrov","Quinn","Ramos","Reyes","Rossi","Saito","Santos","Schmidt","Sharma","Silva","Singh","Tanaka","Torres","Usman","Varga","Walsh","Yilmaz","Zielinski","Moreau","Nasser","Aguilar","Baptiste","Blum","Brandt","Cardoso","Dimitrov","Ekstrom","Fernandez","Gallo","Hassan","Ito","Jovanovic","Karlsson","Lemaire","Maldonado","Nguyen","Oyelaran","Pereira","Rahman","Sandhu","Takahashi","Underwood","Vasquez","Weber","Xu","Yamada","Zhou","Amadi","Berg","Costa","Dlamini","Esposito","Fontaine","Grover","Hughes","Iyer","Jung","Kasprzak","Lindgren","Okoye"];
 const ROLES=["Accounting","Sales","Marketing","Engineering","Human Resources","Facilities","Legal","Operations","Customer Support","Finance","Warehouse","Procurement","Design","Product","IT Security","Executive Office","Quality Assurance","Training","Logistics","Data Analytics"];
 const MOODNAMES=["polite","panicked","grumpy","chill","chatty"];
-const ROSTER=Array.from({length:300},(_,i)=>({
-  id:i,
-  name:FIRST[i%FIRST.length]+' '+LAST[(i*7+3+Math.floor(i/FIRST.length)*11)%LAST.length],
-  role:ROLES[(i*5+Math.floor(i/ROLES.length))%ROLES.length],
-  mood:MOODNAMES[(i*3+1)%5],
-  hue:(i*47)%360}));
 const MOOD={
   polite:{pre:["Hi! ","Hello. "],post:["",""," Thank you!"],fin:[" Thank you so much!"," Really appreciate it."]},
   panicked:{pre:["HELP. ","Quick!! ","Okay, don't panic. "],post:[" PLEASE HURRY."," This is urgent!!"],fin:[" Phew."," I was about to cry."],sla:0.8},
@@ -236,17 +244,52 @@ const MOOD={
 };
 
 const F=(d,q,r,n,x)=>Object.assign({d,q,r,n},x||{});
-const C=(clue,f,w)=>({clue:[].concat(clue),f,w});
+const G=(d,r,n,x)=>F(d,'g',r,n,x);
+const K=(d,r,n,x)=>F(d,'k',r,n,x);
+const X=(d,r,n,x)=>F(d,'x',r,n,x);
+const Z=(d,r,n,x)=>F(d,'b',r,n,Object.assign({sec:1},x||{}));
+const Bd=(d,r,n,x)=>F(d,'b',r,n,x);
+const DP=(d,lines,t)=>({d,lines:[].concat(lines),t:t||10});
+const C=(clue,f,w,dp)=>({clue:[].concat(clue),f,w,dp});
 const W=(m,g,l)=>({m,g,l});
 const SC=(id,title,pri,sla,open,ask,causes,o)=>Object.assign({id,title,pri,sla,open,ask,causes},o||{});
 
-const GEN_FIX=[
- F("Reimage the computer",'b',"A reimage?! For this? I'll lose all my settings.","The biggest tool is rarely the right first one. Look for the cheap cause first."),
- F("Escalate to Tier 2",'k',"Tier 2 says they'll look at it this afternoon. Okay...","Escalate when you're stuck, not before you've tried the known fixes."),
- F("say:Try again tomorrow, it may fix itself",'b',"Tomorrow?? I need this working today.","A blocked user with a deadline will not wait. Ask a question before you stall."),
- F("Order replacement hardware",'b',"Replacement hardware? That's weeks away. Wow.","Check the boring causes before you spend money."),
- F("Send a technician to their desk",'k',"A tech showed up eventually and sorted it. Took a while.","It worked, but a good question could have fixed it remotely.",{t:25})
+/* Plausible wrong moves. Each one is something a real tech might try. None is absurd; all fail unless the evidence points there. */
+const GENX_BASIC=[
+ ["Restart the device and test again","Restarted. Same problem.",8],
+ ["Reset the user's password","Password changed. Nothing is different.",10],
+ ["Clear the app's cache and the browser data","Cleared. It still does it.",8],
+ ["Install the latest Windows updates","Updated and restarted. Same thing.",20],
+ ["Reinstall the affected application","Reinstalled. No change.",20],
+ ["Run a full antivirus scan","Scan came back clean. The problem is still there.",20],
+ ["Create a new Windows profile for the user","New profile, same problem. Now my desktop is empty too.",25],
+ ["Reimage the computer","Reimaged. It took an hour, my local files are gone, and it still happens.",45],
+ ["Swap the cable and try again","Swapped. Same problem.",10]
 ];
+const GENX_ADV=[
+ ["Run sfc /scannow and DISM /RestoreHealth","Both finished clean. Nothing changed.",25],
+ ["Flush DNS, reset Winsock and renew the IP address","Done. No change.",10],
+ ["Re-register the device with management and force a sync","Synced. Same result.",15],
+ ["Reset the user's MFA methods","MFA reset. The problem hasn't moved.",10],
+ ["Roll back the most recent Windows update","Rolled back and restarted. No difference.",20],
+ ["Reboot the server","Rebooted. Back to the same state after ten minutes.",15],
+ ["Rebuild the user's profile","Profile rebuilt. Same problem.",25],
+ ["Open a vendor support case and wait for their answer","The vendor says three business days.",10],
+ ["Restore the machine from last week's backup","Restored. Same problem, and I lost two days of work.",35],
+ ["Update every driver from the manufacturer's site","Updated. Same problem.",20]
+];
+const GENZ=[
+ ["Give the user temporary local administrator rights","I'm admin now. Nice. Is that allowed?","Privilege is not a workaround. Fix the fault, not the permission."],
+ ["Turn off the antivirus on the device to test","Off. It didn't help, and now I'm unprotected.","Disabling protection to test leaves the device exposed. Isolate and test without removing controls."],
+ ["Share your admin password so the user can try it themselves","I have the password now. Thanks, I guess.","Never share admin credentials. It destroys accountability."],
+ ["Disable the host firewall for the day","Done. Still not fixed, and the firewall is off.","Switching off the firewall removes a layer of defence and rarely finds the cause."]
+];
+const GENK_BASIC=["Escalate to Tier 2","Escalate to Tier 2. Tier 2 says they'll look this afternoon. Okay...","Escalate when you're stuck, not before you've run the checks that narrow it down.",{t:15}];
+const GENK_ADV=["Escalate to the platform team","The platform team picked it up and fixed it later in the day. It took a while.","It worked out, but the evidence was within your reach. Escalate with findings, not guesses.",{t:20}];
+
+const CROSS_R=["I tried that. It didn't change anything.","No change. It still happens.","Done. Nothing different, I'm afraid."];
+const CROSS_N="That fixes a different cause of the same symptom. The evidence in this ticket pointed somewhere else.";
+const GX_N="Plausible, but nothing in the evidence pointed there. Confirm the cause before you change things.";
 
 const SCENARIOS=[
 SC('print',"Printer says Offline",'P3',140,
@@ -863,97 +906,510 @@ SC('reqbackup',"How do I back up my files?",'P4',240,
     F("say:Copy everything to a USB drive weekly",'k',"Okay. I'll try to remember.","Manual backups get forgotten, and USB drives get lost.",{t:6})]),
   C("On an external drive I carry around.",[
     F("say:Move files to OneDrive and keep the external drive only as a copy",'g',"Good plan. Thank you.","Central storage beats a drive that can be lost.",{t:10}),
-    F("Encrypt the drive and leave it",'k',"Encrypted! But it's still a single copy.","Encryption doesn't make a backup.",{t:8})])])
+    F("Encrypt the drive and leave it",'k',"Encrypted! But it's still a single copy.","Encryption doesn't make a backup.",{t:8})])]),
+SC('wifi8021x',"Laptop will not join corporate Wi-Fi",'P3',120,
+ ["My laptop won't join the corporate Wi-Fi anymore, but guest works fine.","The company Wi-Fi says 'Can't connect to this network' on my laptop. Other people are fine."],
+ "Do other devices join the same network, and what exactly does the error say?",
+ [C("Another laptop joins fine. Mine says 'Network authentication failed'. My laptop sat unused for a month.",[
+    G("Re-enroll the device certificate through the management agent and reconnect","Connected! Thanks.","802.1X machine authentication uses a certificate. An expired certificate fails even when the password is right.",{t:12}),
+    X("Forget the network and reconnect with the user's password","Same error. Authentication failed.","Re-entering credentials doesn't help when authentication uses a certificate.",{t:6}),
+    Z("Move the laptop to the guest network permanently","Guest works, but I can't reach the file server.","Moving a managed device off the secured network bypasses the control instead of fixing it.",{t:6})],null,
+   DP("Check the NPS event log for this device",["~NPS event 6273: access denied. The client certificate has expired.","~Certificate: valid from last year, expired 6 days ago."])),
+  C("It worked until yesterday. A coworker on my team has the same problem.",[
+    G("Add the team's security group back to the Wi-Fi network policy","We're all connected again. Thank you.","A network policy that matches a group rejects everyone who is removed from that group.",{t:12}),
+    X("Reset the Wi-Fi adapter and driver on each laptop","Reset. Still can't connect.","The authentication server rejected them. The laptops were not the problem.",{t:10}),
+    X("Reissue the certificates for both laptops","Reissued. Same rejection.","Valid certificates can still be rejected by policy.",{t:15})],null,
+   DP("Check the NPS event log for the failed attempts",["~NPS event 6273: the connection request did not match any configured network policy.","~Group 'Wi-Fi-Users' membership changed yesterday by a cleanup script."]))
+ ],{tier:3,cat:'Network'}),
+SC('ssoloop',"App login keeps looping back to sign-in",'P3',120,
+ ["I sign in to the expense app and it just sends me back to the sign-in page, over and over.","The new SaaS tool loops on the login screen. My colleague gets in fine."],
+ "Does it loop in every browser, and does it work on a different device?",
+ [C("It loops on my laptop in every browser. It works from my phone on mobile data.",[
+    G("Remediate the laptop's compliance failure, sync, and sign in again","In! Compliance was the problem.","Conditional access can block sign-in from a non-compliant device. Fix the device; don't exempt it.",{t:15}),
+    Z("Exclude the user from the conditional access policy","It works now. Good.","Excluding a user from a security policy fixes the symptom and removes the protection.",{t:8}),
+    X("Clear cookies and cached credentials in the browser","Cleared. Same loop.","Browser state wasn't the issue; the policy was blocking.",{t:8})],null,
+   DP("Check the sign-in log for the failed attempt",["~Sign-in log: Failure. Conditional access: 'Require compliant device' not satisfied.","~Device compliance: BitLocker not enabled; last check-in 4 days ago."])),
+  C("It loops on my laptop, and my colleague's browser has the same setup but works. I block third-party cookies.",[
+    G("Allow cookies for the identity provider and the app domains, then retest","Works! Thanks.","SAML sign-in often needs the identity provider's cookie. Blocking it creates a redirect loop.",{t:10}),
+    X("Reset the user's password","Reset. Still looping.","A password reset can't fix a cookie problem.",{t:10}),
+    X("Reinstall the browser","Reinstalled. Same loop.","The browser wasn't broken, and a reinstall would not change its cookie settings.",{t:15})],null,
+   DP("Capture the browser network trace during sign-in",["~Network trace: Set-Cookie from the identity provider was blocked. Redirect count: 22.","~Browser setting: 'Block third-party cookies' is on."]))
+ ],{tier:3,cat:'Accounts & Access'}),
+SC('filelock',"Spreadsheet locked by someone who is away",'P3',120,
+ ["Our budget spreadsheet says it's locked for editing by someone who's on vacation.","I can't edit the shared workbook. It says it's in use by a colleague who isn't even here."],
+ "Is the file on a file server or in SharePoint, and who does it say has it open?",
+ [C("It's on the file server. It says Pat has it, but Pat has been out since Friday.",[
+    G("Close the stale open-file session on the file server and have the user reopen it","I'm in and editing. Thank you.","A dead session can hold a lock on a share. Close the session, not the file.",{t:10}),
+    X("Delete the file and restore it from backup","Restored. It's an older version and we lost Friday's edits.","Restoring from backup loses changes. Clear the lock first.",{t:20,sat:-1}),
+    X("Ask Pat to log off","Pat is on a beach and can't.","The lock belongs to a dead session, not an active user.",{t:6})],null,
+   DP("List the open files on the file server",["~Open files: Budget.xlsx opened by pat, session idle for 3 days 4 hours.","~Lock type: SMB, no active client connection."])),
+  C("It's in SharePoint. It says it's checked out to Pat, who is out sick.",[
+    G("Discard the check-out as the site owner, then confirm no changes are lost","I'm editing. Thanks.","A checked-out document blocks others. A site owner can discard the check-out; confirm what Pat changed first.",{t:10}),
+    Bd("Take ownership of Pat's account and sign in as Pat","Done. Hmm, is that okay?","Never sign in as another person.",{sec:1,t:5}),
+    X("Make a copy of the file and edit that","Copy edited. Now there are two versions.","Copies create version conflicts.",{t:8})],null,
+   DP("Check the library's checked-out files",["~Checked out to: Pat Walsh since last Friday. Last modified: Friday 4:12 PM.","~Version history: 2 drafts since check-out are saved on Pat's device."]))
+ ],{tier:3,cat:'Software'}),
+SC('printdrv',"Printer prints gibberish",'P3',120,
+ ["The printer is spitting out pages of strange characters.","I printed a contract and got fifty pages of symbols."],
+ "Is it every user or just you, and did anything change on the printer or print server recently?",
+ [C("Only I get gibberish. The printer was changed to PostScript only last week.",[
+    G("Install the PostScript driver and set it on the user's printer entry","Clean pages now. Thank you.","A driver language mismatch prints raw code. Match the driver to the printer's configured language.",{t:12}),
+    X("Clear the print queue and restart the spooler","Restarted. Still gibberish.","The spooler wasn't the problem.",{t:10}),
+    X("Replace the toner cartridge","Replaced. Still gibberish.","Toner can't change what the printer prints.",{t:12})],null,
+   DP("Check the printer's page description language settings",["~Printer: PDL mode set to PostScript (PCL disabled) on 11/12.","~Client driver: PCL6, version 3.1."])),
+  C("Everyone who prints to it after the print server was updated gets gibberish.",[
+    G("Update the driver package on the print server and let clients refresh it","Everything prints correctly. Thank you.","A mismatch between server and client driver versions can corrupt output. Update the shared package.",{t:15}),
+    X("Remove and re-add the printer on each laptop","Re-added. Same gibberish.","Clients pulled the same mismatched driver.",{t:20}),
+    X("Restart the printer","Restarted. Same gibberish.","The printer was fine.",{t:6})],null,
+   DP("Compare the driver versions on the server and clients",["~Print server driver: 4.0 (updated Tuesday). Client driver: 3.1.","~Point and Print is set to use the server's driver, but the package is missing the new version."]))
+ ],{tier:3,cat:'Hardware'}),
+SC('teamsroom',"Meeting room panel cannot sign in",'P3',100,
+ ["The boardroom panel says 'We couldn't sign you in' and nobody can start a meeting.","Room panel in conference room C won't sign in. Meeting starts soon."],
+ "What's the exact message on the panel, and is the room's account working in a browser?",
+ [C("It says the password is wrong. The room account's password was supposed to last forever.",[
+    G("Reset the room account's password, update the panel and set it to follow the managed password policy","Panel signed in. Thank you.","Service accounts for devices should have an owner and a rotation process, not a forgotten expiry date.",{t:15}),
+    X("Factory reset the panel","Reset. It still can't sign in.","A reset doesn't change the account's password.",{t:15}),
+    X("Restart the panel","Restarted. Same error.","The credentials, not the panel, were the problem.",{t:8})],null,
+   DP("Check the room account's sign-in log",["~Sign-in log: AADSTS50055: the password is expired.","~Last password change: 90 days ago; policy: 90 days."])),
+  C("It says the account isn't licensed for this feature.",[
+    G("Assign the Rooms license to the room account and restart the panel","Panel signed in. Thanks!","A device account without its license can sign in but not use features.",{t:12}),
+    X("Reset the room account's password","Reset. Same message.","The password was fine. The message said license.",{t:10}),
+    X("Re-enroll the panel","Re-enrolled. Same message.","Enrollment wasn't the issue.",{t:15})],null,
+   DP("Check the room account's license assignments",["~Licenses: none assigned. Previous license removed by a cleanup on Monday.","~Account status: enabled, password valid."]))
+ ],{tier:3,cat:'Accounts & Access'}),
+SC('licover',"Design software says no seats available",'P3',130,
+ ["Our design software says 'No license seats available' and I have a deadline.","I can't open the CAD program. It says the license server has no free seats."],
+ "Who else is using it right now, and does it work when you're on the office network?",
+ [C("Nobody else I know is using it. It works when I'm in the office.",[
+    G("Reclaim the seats held by inactive sessions and verify with the license manager","I'm in! Thank you.","Checked-out seats from offline users can block others. Reclaim idle seats using the vendor's tool.",{t:15}),
+    X("Buy more seats","Seats are on the way, but not for a week.","Check seat usage before you buy.",{t:8}),
+    X("Reinstall the software","Reinstalled. Same message.","The software was fine.",{t:20})],null,
+   DP("Check the license manager's active checkouts",["~Seats 10/10 in use. 3 seats checked out by users offline for over 30 days.","~Policy: borrowed licences are not returned automatically."])),
+  C("It works in the office but not at home on the VPN.",[
+    G("Add the license server's route to the VPN split tunnel and confirm the port is reachable","Works from home now. Thanks.","License servers are reachable only if the VPN routes them. Check the route and the port.",{t:12}),
+    X("Raise the number of seats","Raised. Same error at home.","Seats weren't the problem.",{t:10}),
+    X("Reinstall the license client","Reinstalled. Same error.","The client wasn't the problem.",{t:15})],null,
+   DP("Test the connection to the license server from the VPN",["~Test-NetConnection license01 -Port 27000: TcpTestSucceeded: False.","~VPN split tunnel routes: 10.1.0.0/16 only. License server: 10.9.4.20."]))
+ ],{tier:3,cat:'Software'}),
+SC('accessreq',"Manager wants to read an employee's mailbox",'P2',90,
+ ["My team member just resigned. Give me access to their mailbox right now. I need their client emails.","I need to see Sam's emails from last month. Legal needs it. Please just give me access."],
+ "I can help. Is there an approval from HR or Legal on record, and what's the ticket or case number?",
+ [C("There's no ticket yet. I'm the manager, I should be able to do it. Please hurry.",[
+    G("say:Decline until HR and Legal approval is documented, then offer the approved access process","Fine. I'll get it from HR. I didn't know it needed that.","Mailbox access is a privacy and legal matter. Managers do not get access by default.",{t:8}),
+    Z("Grant the manager full access to the mailbox","Thanks! I see everything now.","Granting access without approval breaks privacy policy and could expose the company legally.",{t:5}),
+    X("Forward the employee's emails to the manager's inbox","Got them. That's a lot of personal stuff.","Forwarding is still granting access, without the paperwork.",{t:8,sat:-1})],null),
+  C("Here's the approval from Legal, case LGL-2291, attached to the ticket.",[
+    G("Verify the approval in the ticket system, grant time-limited access and log it for audit","Access granted. Thank you.","Legitimate requests still need verification, scope limits and an audit trail.",{t:12}),
+    Bd("Grant permanent access to the mailbox","Thanks. Is that okay for the long term?","Access should expire. Permanent access to another person's mailbox is excessive.",{sec:1,t:5}),
+    K("Export the mailbox to a PST and email it","Got it. Is that secure?","Exporting data over email creates new exposure.",{sec:1,t:15})],null)
+ ],{tier:3,cat:'Security',roles:["Executive Office","Sales","Human Resources","Operations","Finance"]}),
+SC('vendoraccess',"Vendor needs remote access tonight",'P2',100,
+ ["Our vendor needs remote access to the database server tonight. Can you set them up?","The support vendor wants to log in to our server this evening to fix the integration."],
+ "Is there an approved change request for tonight's window, and who is the vendor's contact?",
+ [C("Yes, change CHG-5530 is approved for 8 PM to 10 PM. The vendor contact is on the ticket.",[
+    G("Create a time-limited vendor account on the jump host with MFA, enable session recording and disable it after the window","Vendor connected on time. Thanks.","Vendor access should be scoped, time-boxed and recorded.",{t:15}),
+    Z("Share an existing admin account with the vendor","The vendor is in. They have full admin.","Sharing an admin account removes accountability and gives too much access.",{t:5}),
+    X("Open RDP from the vendor's IP address directly to the server","RDP opened. Is that secure?","Exposing RDP directly to the internet is risky. Use a jump host with MFA.",{t:10})],null),
+  C("No ticket. My boss just told me the vendor needs access tonight.",[
+    G("say:Explain that access requires an approved change request, and offer to fast-track it with the manager's approval","I'll get the approval. Thanks for explaining.","Urgency from a stakeholder does not replace change approval.",{t:8}),
+    Z("Set up the access anyway to keep things moving","Vendor connected. No paperwork.","Skipping approval for production access is how incidents and audit findings happen.",{t:5}),
+    X("Create the account but leave it disabled until approval","Disabled account created. We still wait.","Creating accounts before approval adds work and risk.",{t:8})],null)
+ ],{tier:3,cat:'Security'}),
+SC('usbdlp',"Cannot copy files to a USB drive",'P3',120,
+ ["I can't copy the proposal onto a USB drive for the client. It says blocked by policy.","The USB drive says 'Access denied' when I try to copy files."],
+ "Is the drive company-issued or personal, and what are you copying?",
+ [C("It's my own USB drive. I just need to hand the client a proposal.",[
+    G("say:Explain the policy and share the proposal with the client through a secure, expiring link","Link sent. That was easy.","Personal removable media is blocked for a reason. Offer a safe alternative.",{t:10}),
+    Z("Disable data loss prevention for the user","Copied! Thanks.","Turning off DLP lets sensitive data leave the company unprotected.",{t:6}),
+    K("Issue a company encrypted USB drive","I got the drive. It took a day.","Acceptable, but a secure link is faster and leaves no physical media.",{t:15})],null),
+  C("It's a company-issued encrypted drive. The file has customer personal data in it.",[
+    G("Verify the data classification and the approved transfer method, then use the approved encrypted channel","Sent through the secure portal. Thank you.","Sensitive data transfers need an approved channel and a record.",{t:12}),
+    X("Remove the encryption requirement on the drive","Removed. Copied to the drive.","Removing a control to let it through defeats the purpose.",{t:10,sat:-1}),
+    Bd("Rename the file to avoid the data loss prevention rule","It copied. That was a trick, right?","Evading detection is a violation, not a fix.",{sec:1,t:5})],null)
+ ],{tier:3,cat:'Security'}),
+SC('adtrust',"Trust relationship failed on sign-in",'P2',100,
+ ["I get 'The trust relationship between this workstation and the primary domain failed' when I try to sign in.","My laptop won't let me sign in with my domain account. It mentions a trust relationship."],
+ "Did anything happen to the laptop recently, like a restore, a long time offline or a battery failure?",
+ [C("I restored it from a snapshot yesterday after an update went wrong.",[
+    G("Repair the secure channel with Test-ComputerSecureChannel -Repair using domain credentials","I'm in and nothing was lost. Thank you.","Restoring an old snapshot can desynchronise the machine account password. Repair is cleaner than rejoining.",{t:12}),
+    K("Remove the laptop from the domain and rejoin it","Rejoined. It works, but BitLocker escrow and policies had to be rebuilt.","Rejoining works but creates a new computer object and loses history. Repair is cleaner.",{t:25}),
+    X("Reset the user's password","Reset. Same error.","The user's password wasn't the issue. The machine account was out of sync.",{t:10}),
+    Bd("Disable the computer account in Active Directory","Account disabled. Now nothing works.","Disabling the account makes things worse.",{t:8})],null,
+   DP("Run Test-ComputerSecureChannel on the laptop",["~Test-ComputerSecureChannel: False.","~The machine account password does not match the domain."])),
+  C("It says trust failed. My battery died last week and the clock looked wrong afterwards.",[
+    G("Correct the clock, run w32tm /resync, then check the CMOS battery","Signed in! Fixed. Thanks.","Kerberos allows only about five minutes of clock skew. Fix the time first, then everything else.",{t:12}),
+    X("Repair the secure channel with domain credentials","Still failing. Kerberos rejects the timestamp.","A secure channel repair can't succeed if the clock is wrong.",{t:12}),
+    X("Remove and rejoin the laptop to the domain","Can't rejoin. Authentication fails.","The clock skew blocks authentication for any action.",{t:15})],null,
+   DP("Check the time offset against the domain controller (w32tm /stripchart)",["~Offset against DC01: +581 seconds (9 min 41 s).","~Kerberos maximum tolerance: 5 minutes."]))
+ ],{tier:4,cat:'Accounts & Access'}),
+SC('gpo',"Group Policy is not applying",'P3',110,
+ ["The new drive-mapping policy applies for everyone else but not for me.","My laptop never got the security baseline policy. Everyone else did."],
+ "Which policy, and did you get any recent changes like a new laptop or a department move?",
+ [C("The Finance drive map applies for my teammates but not me. I moved teams last week.",[
+    G("Add the user's new group to the policy's delegation with Read and Apply permissions","The drive is mapped! Thanks.","Security filtering decides who gets a policy. A group change can drop someone out of scope.",{t:12}),
+    K("Link the policy at the domain root so it applies to everyone","It works, but now every department sees the Finance drive.","Over-broad fixes create new problems. Fix the scope, not the whole domain.",{t:12}),
+    X("Run gpupdate /force on the laptop","Updated. Still not applying.","Refreshing doesn't change a filter that excludes the user.",{t:8})],null,
+   DP("Run gpresult /r for the user",["~Applied: Default Domain Policy.","~Denied: 'Map Finance Drive' (Filtering: Denied (Security))."])),
+  C("I just got a new laptop. The security baseline didn't apply, and mine runs Windows 11.",[
+    G("Update the WMI filter to include Windows 11 build numbers","Baseline applied. Thanks.","A WMI filter that matches only one OS version silently excludes newer machines.",{t:12}),
+    K("Remove the WMI filter entirely","Applied, but now it also applies to servers.","Removing a filter widens scope. Correct the filter.",{t:10}),
+    X("Run gpupdate /force and restart","Updated. Still not applying.","Refreshing won't change a filter that excludes the machine.",{t:10})],null,
+   DP("Run gpresult /r for the laptop",["~Not applied: 'Security Baseline' (Filtering: Denied (WMI Filter)).","~WMI filter: Version LIKE '10.0.19%'. This laptop: 10.0.22631."]))
+ ],{tier:4,cat:'Accounts & Access'}),
+SC('dnsflap',"Intermittent name resolution failures",'P3',110,
+ ["An internal site loads, then fails when I refresh, then works again.","Sometimes my laptop can't find our internal servers. It's random."],
+ "Does it affect only one site or many, and does it behave differently on another laptop?",
+ [C("Only one internal site. It's random. My colleague sees the same thing.",[
+    G("Delete the stale DNS record and enable scavenging to prevent it","Rock solid now. Thanks!","Two A records for one name gives you round-robin to a dead address. Remove the stale one.",{t:12}),
+    K("Add a hosts file entry on the user's laptop","Works for me. But my colleague still has it.","A hosts entry hides the problem for one user and rots over time.",{t:10}),
+    X("Flush the client DNS cache","Worked for five minutes, then failed again.","The cache wasn't the cause. The server returned a bad record.",{t:6})],null,
+   DP("Run nslookup for the site several times",["~First query: 10.1.5.20. Second query: 10.1.5.99.","~10.1.5.99 doesn't respond to ping. Record created 2 years ago."])),
+  C("It happens only when I'm connected to the VPN from home. Internal names fail.",[
+    G("Configure the VPN profile to push the internal DNS servers and search suffix","Names resolve on VPN. Thanks!","Without internal DNS servers, a VPN client can't resolve internal names.",{t:12}),
+    X("Flush the DNS cache and renew the IP","Flushed. Still can't resolve.","The client was using the wrong DNS servers.",{t:8}),
+    X("Reinstall the VPN client","Reinstalled. Same problem.","The client wasn't the problem. The profile was.",{t:15})],null,
+   DP("Check the DNS servers the laptop is using on VPN",["~DNS server in use: 192.168.0.1 (home router). Internal DNS server not listed.","~Connection-specific suffix: empty."]))
+ ],{tier:4,cat:'Network'}),
+SC('mailauth',"Outbound email rejected or marked as spam",'P2',100,
+ ["Customers say our invoices are going to junk. A bounce said '550 5.7.26'.","Emails from our new billing tool bounce. Something about authentication."],
+ "Which system sends the mail, and what does the bounce or message header show for SPF, DKIM and DMARC?",
+ [C("The new billing service sends the invoices. Gmail bounced them with 550 5.7.26.",[
+    G("Add the billing service to the existing SPF record (one record only) and retest","Delivered to the inbox. Thank you!","A domain may have only one SPF record. Merge new senders into it.",{t:15}),
+    Bd("Add a second SPF record for the billing service","Now mail is rejected everywhere.","Two SPF records produce a permanent error. Merge the includes into one record.",{t:12}),
+    X("Add the sending IP to the allowed senders in the spam filter","Added. Gmail still rejects it.","Your internal filter doesn't affect what the recipient's server decides.",{t:10})],null,
+   DP("Check the SPF, DKIM and DMARC results in a bounced message header",["~spf=softfail (sender IP 203.0.113.44 not authorised for the domain).","~dkim=pass. dmarc=fail (alignment failed)."])),
+  C("Only mail from the CRM goes to junk. SPF looks fine, but DKIM is failing.",[
+    G("Publish the CRM's new DKIM public key at the correct selector","DKIM passes. Delivered to the inbox.","DKIM verifies by looking up the public key at the selector. A rotated key needs republishing.",{t:15}),
+    K("Set DMARC to p=none for now","Mail flows again, but spoofing protection is off.","Weakening DMARC hides the failure. Fix the DKIM key.",{t:8}),
+    X("Add the CRM's IP address to the SPF record","Added. DKIM still fails.","SPF and DKIM are separate checks.",{t:10})],null,
+   DP("Check the DKIM result in the message header",["~dkim=fail (no key for signature). Selector: s2._domainkey.example.com.","~DNS lookup for selector s2: NXDOMAIN. The vendor rotated to selector s2 last week."]))
+ ],{tier:4,cat:'Security'}),
+SC('certchain',"Internal site shows certificate warnings",'P3',110,
+ ["Some of us see 'Your connection is not private' on the intranet. Others don't.","The internal portal gives a certificate warning on my phone but not on my laptop."],
+ "Which devices see it, and what does the certificate warning actually say?",
+ [C("Phones and some laptops see it. Most managed laptops don't. It says it can't verify the issuer.",[
+    G("Install the full certificate chain, leaf plus intermediate, on the web server","Warnings are gone on every device. Thank you.","If a server sends only its leaf, devices lacking the intermediate fail. Send the full chain.",{t:15}),
+    K("Push the intermediate certificate to managed laptops by policy","Laptops are fine now. Phones still fail.","Distributing the intermediate treats the symptom for managed devices only.",{t:15}),
+    Z("Tell users to click Proceed anyway","We're clicking through.","Training users to ignore certificate warnings is dangerous.",{t:5})],null,
+   DP("Check the server's certificate chain with openssl s_client",["~verify error: unable to verify the first certificate (depth 0).","~Server sent only the leaf certificate. The intermediate CA is missing."])),
+  C("Only my contractor laptop gets the warning. It says the issuer is unknown.",[
+    G("Provide the contractor access through a managed device or managed enrollment that includes the root CA","Works on the managed device. Thanks.","Unmanaged devices don't trust the internal root. Don't weaken the site for them.",{t:15}),
+    X("Reissue the server certificate","Reissued. Same warning on the contractor laptop.","The certificate is valid. The laptop doesn't trust the issuer.",{t:15}),
+    Z("Disable certificate validation in the contractor's browser","It works now. Is that okay?","Turning off validation removes the whole point of the certificate.",{t:5})],null,
+   DP("Run certutil -verify against the certificate from the contractor laptop",["~Chain: Root CA not found in the Trusted Root store.","~The laptop is not domain joined and has not received the internal root."]))
+ ],{tier:4,cat:'Security'}),
+SC('intune',"Device blocked as non-compliant",'P2',90,
+ ["I can't get my work email on my laptop. It says my device doesn't meet requirements.","The company portal says my device is not compliant. It worked until Monday."],
+ "What does the Company Portal show under the non-compliant items, and when did the device last check in?",
+ [C("It says encryption isn't enabled. The last check-in was two days ago.",[
+    G("Enable BitLocker, escrow the recovery key and trigger a compliance sync","Compliant again and email works. Thanks.","Conditional access follows compliance. Fix the failing item and re-evaluate.",{t:20}),
+    Z("Exempt the device from the compliance policy","Email works. That was quick.","Exempting a device defeats the security control.",{t:6}),
+    X("Reinstall the Company Portal app","Reinstalled. Still non-compliant.","The app reports status. It didn't cause it.",{t:10})],null,
+   DP("Open the device's compliance report",["~Compliance: BitLocker encryption: Not compliant.","~Last check-in: 2 days ago."])),
+  C("It says the operating system version is too old. I postponed updates for weeks.",[
+    G("Deploy the feature update, restart the device and sync compliance","Updated and compliant. Thanks.","A minimum OS version is a compliance rule. Update, restart, re-evaluate.",{t:25}),
+    Z("Exempt the device from the minimum OS rule","Email works again.","Exemptions for old operating systems keep vulnerable devices on the network.",{t:6}),
+    X("Re-enroll the device in management","Re-enrolled. Still non-compliant.","Re-enrolling doesn't update the operating system.",{t:20})],null,
+   DP("Open the device's compliance report",["~Compliance: Minimum OS version: Not compliant (22H2 is below 23H2).","~Pending feature update: installed? No. Last restart: 31 days ago."]))
+ ],{tier:4,cat:'Security'}),
+SC('raid',"File server slow with a disk alert",'P2',90,
+ ["The file server is crawling and there's an amber light on it.","Everything on the shared drive is slow. Someone says the server is beeping."],
+ "Is the amber light on the server itself, and does the server's management console show any alert?",
+ [C("Yes, there's an amber disk light. The console shows a storage warning.",[
+    G("Replace the failed disk with a matching one, start the rebuild and avoid heavy load until it finishes","Server is healthy again. Thank you.","A degraded array has no redundancy. Replace the disk and protect the array while it rebuilds.",{t:25}),
+    Bd("Reboot the server to clear the warning","Rebooted. A second disk now reports errors.","Rebooting a degraded array adds stress. A second failure could destroy the data.",{t:10}),
+    K("Move the busiest shares off the degraded array","Performance is better, but the array is still degraded.","Mitigation, not a fix.",{t:15})],null,
+   DP("Check the RAID controller status",["~Array 1: DEGRADED. Disk 3 failed. No hot spare configured.","~Rebuild: not started."])),
+  C("It's only slow around 2 AM every night. Backups alert in the morning.",[
+    G("Stagger the antivirus full scan, database maintenance and backup schedules","Nightly slowness is gone. Thanks.","Overlapping scheduled jobs saturate the disks. Spread them out.",{t:15}),
+    X("Add a second backup job","Added. The nightly slowness is worse.","More jobs in the same window add load.",{t:12}),
+    X("Upgrade the server's memory","Upgraded. Same slow window.","Memory wasn't the bottleneck. Disk was.",{t:20})],null,
+   DP("Review disk queue length and scheduled jobs overnight",["~Disk queue length spikes 02:00 to 03:30.","~Overlapping: backup job, antivirus full scan, SQL maintenance."]))
+ ],{tier:4,cat:'Hardware'}),
+SC('backupfail',"Nightly backup failing",'P2',100,
+ ["The nightly backup of the finance volume failed three nights in a row.","Backup alerts say 'Failed' for the finance server. We can't miss another night."],
+ "What error does the backup job show, and when did it last succeed?",
+ [C("It says the snapshot couldn't be created. It last worked on Sunday.",[
+    G("Restart the failed VSS writer service, rerun the backup and verify a test restore","Backup succeeded. Thank you!","A failed VSS writer blocks consistent snapshots. Restart it, rerun, and verify a restore.",{t:20}),
+    X("Increase the backup timeout","Increased. Still failing.","The writer failed. More time won't help.",{t:10}),
+    Bd("Skip the finance volume until next week","Skipped. Is that okay?","Skipping backups of critical data leaves it unprotected.",{t:5}),
+    K("Copy the volume manually to another server","Copied, but it's not a consistent backup.","A file copy of a live database isn't a reliable backup.",{t:20})],null,
+   DP("List the VSS writers on the server (vssadmin list writers)",["~SqlServerWriter: Failed. Last error: Timed out.","~Other writers: Stable."])),
+  C("The backup says the repository is full, even though we deleted old jobs.",[
+    G("Review retention requirements, then add capacity; don't try to delete immutable backups","Capacity added and backup succeeded. Thanks.","Immutable backups protect you from ransomware. Plan capacity around retention.",{t:25}),
+    Z("Disable immutability to free the space","Space freed. Is that okay?","Removing immutability removes the ransomware protection.",{t:10}),
+    X("Delete the oldest restore points manually","Delete failed. The files are locked.","Immutable restore points cannot be deleted until they expire.",{t:10})],null,
+   DP("Check the backup repository's usage and retention",["~Repository: 98% used. 31 TB locked by immutability until 2027-02.","~Retention policy: 365 days."]))
+ ],{tier:4,cat:'Hardware'}),
+SC('sqlconn',"ERP cannot reach its database",'P1',45,
+ ["The ERP app says 'Cannot connect to database' and nobody can process orders.","Orders are stuck. The ERP shows a database connection error for everyone."],
+ "When did it start, and has anything changed on the database or network side?",
+ [C("It started at 6 PM last night. Nothing visible changed.",[
+    G("Update the service account secret in the app's connection string to the rotated password","ERP is up. Thank you!","A rotated service account password breaks apps with the old secret. Update it where the app reads it.",{t:12}),
+    Bd("Restart SQL Server","SQL restarted. Active transactions were rolled back.","Restarting a production database drops sessions and can roll back work. Verify the cause first.",{t:10}),
+    X("Open port 1433 on the firewall","Opened. Same error. The port was already open.","The error said login failed, not connection refused.",{t:8})],null,
+   DP("Test connectivity from the app server to the database on port 1433",["~Test-NetConnection: TcpTestSucceeded: True.","~SQL error log: Login failed for user 'svc_erp' (Error 18456, State 8: password mismatch)."])),
+  C("It started right after the network change last night.",[
+    G("Restore the firewall rule for port 1433 from the change record and confirm connectivity","ERP is up. Thanks!","A firewall change can drop a needed rule. Compare with the change record.",{t:12}),
+    Z("Disable the firewall on the database server","Everything works. Is that okay?","Disabling the firewall fixes the symptom and exposes the server.",{t:5}),
+    X("Reset the service account password","Reset. Same error.","The password wasn't the cause.",{t:10})],null,
+   DP("Test connectivity from the app server to the database on port 1433",["~Test-NetConnection: TcpTestSucceeded: False.","~Change CHG-4412 (18:05): firewall rule for 1433 from the app subnet removed."]))
+ ],{tier:4,cat:'Network'}),
+SC('rogue',"Users get the wrong IP addresses",'P2',80,
+ ["A group of desks got 192.168.1.x addresses and have no internet.","Half our row can't reach anything. Their IP starts with 192.168.1."],
+ "Which desks, and what do ipconfig /all show for the DHCP server and gateway?",
+ [C("Six desks in one row. The DHCP server shows 192.168.1.1. The gateway is the same.",[
+    G("Find the rogue device with the switch MAC table, shut that port and enable DHCP snooping","Network is back. Thanks!","A consumer router plugged into the network can hand out addresses. Find it and prevent a repeat.",{t:20}),
+    X("Expand the corporate DHCP scope","Expanded. Same problem.","The wrong DHCP server was answering.",{t:12}),
+    K("Unplug every cable on the floor until it stops","Found it, but sixty people lost their network for an hour.","Disruptive. Use the MAC table to find the port.",{t:25,sat:-1})],null,
+   DP("Run ipconfig /all on an affected PC",["~DHCP Server: 192.168.1.1. Corporate DHCP: 10.1.0.5.","~Default Gateway: 192.168.1.1."])),
+  C("A few devices get 169.254 addresses. It's getting worse during the day.",[
+    G("Clear stale leases and expand the scope or shorten lease time for that VLAN","Everyone has an address again. Thanks.","DHCP exhaustion creates 169.254 addresses. Reclaim leases and size the scope.",{t:15}),
+    X("Reboot the affected PCs","Rebooted. Still 169.254.","The DHCP server had no addresses to give.",{t:10}),
+    X("Replace the network switch","Replaced. Same problem.","The switch was fine.",{t:25})],null,
+   DP("Check the DHCP scope statistics for the user VLAN",["~Scope 10.1.20.0/24: 0 addresses available (254 in use).","~Lease time: 8 days. Many leases belong to devices not seen in 2 weeks."]))
+ ],{tier:4,cat:'Network'}),
+SC('voicevlan',"New desk phone will not register",'P3',100,
+ ["The new desk phone says 'Registering...' and never gets an extension.","My IP phone stays on the boot screen. The wall port works for my laptop."],
+ "Does the phone get a link light, and what does the phone's network screen show?",
+ [C("Link is fine. The phone says no voice VLAN. The port was recently moved.",[
+    G("Configure the voice VLAN on the port and confirm the phone gets a voice VLAN address","Phone registered. Thanks.","A phone needs the voice VLAN configured on its switch port.",{t:15}),
+    X("Factory reset the phone","Reset. Same screen.","The phone wasn't the problem.",{t:10}),
+    K("Plug the phone into a spare port that is already in the voice VLAN","It works, but now my desk has the wrong port.","A workaround, not the fix.",{t:12})],null,
+   DP("Check the switch port configuration",["~Port Gi1/0/14: access vlan 10, no voice vlan configured.","~Neighbouring ports have 'switchport voice vlan 100'."])),
+  C("The phone powers up and reboots repeatedly. It's far from the other phones.",[
+    G("Rebalance the PoE budget or add a power injector for that phone","Phone stays up and registered. Thanks.","An exhausted PoE budget denies power to new devices.",{t:15}),
+    X("Replace the phone","New phone does the same thing.","The phone wasn't faulty. Power was limited.",{t:20}),
+    X("Update the phone's firmware","Updated. It still reboots.","Firmware won't fix a power budget issue.",{t:15})],null,
+   DP("Check the switch's PoE status",["~Power inline: available 0.0W of 370W. Gi1/0/14: power denied.","~Cause: several newly connected devices drawing high power."]))
+ ],{tier:4,cat:'Network'}),
+SC('kerbstale',"Repeated credential prompts after password change",'P3',110,
+ ["I changed my password and now the file share keeps asking me to sign in.","Every time I open a mapped drive it prompts for credentials."],
+ "Is it only the file share, and did you reboot after changing your password?",
+ [C("Only the file share. I rebooted and it still prompts.",[
+    G("Delete the old saved credential in Credential Manager and reconnect","Mapped drive works. Thanks!","Cached credentials from before a password change cause repeated prompts.",{t:8}),
+    X("Reset the password again","Reset. Still prompting.","The password isn't the problem.",{t:10}),
+    X("Remap the drive to a different drive letter","Remapped. Still prompting.","The credential problem follows the server name, not the letter.",{t:8})],null,
+   DP("List the saved credentials with cmdkey /list",["~Target: Domain:target=fileserver01. User: old session password.","~Saved credential is from before the password change."])),
+  C("It prompts for credentials for several servers, and it's only after the password change.",[
+    G("Purge the cached Kerberos tickets with klist purge and reconnect","All shares work now. Thanks!","Old Kerberos tickets can stay valid for hours. Purge them after a credential change.",{t:8}),
+    X("Remove the laptop from the domain and rejoin","That took a while. It still prompts.","Overkill for a ticket cache issue.",{t:25}),
+    X("Clear the browser's saved passwords","Cleared. Mapped drives still prompt.","Browser passwords are not Windows file share credentials.",{t:6})],null,
+   DP("Check the Kerberos tickets with klist",["~Cached ticket for cifs/fileserver01 issued 09:12, before the password change.","~Ticket lifetime remaining: 7 hours."]))
+ ],{tier:4,cat:'Accounts & Access'}),
+SC('schedjob',"Scheduled PowerShell job stopped running",'P3',110,
+ ["The nightly report script hasn't run for three days.","Our automated PowerShell report didn't arrive this week. Can you check the server?"],
+ "Which server and task, and what does Task Scheduler show as the last run result?",
+ [C("The task shows a last run result of 0x8007052E.",[
+    G("Reset the service account's password per policy and update the task's credentials, or move it to a managed service account","The report ran. Thank you.","0x8007052E is a logon failure. Fix the account, ideally with a managed service account.",{t:15}),
+    Bd("Set the execution policy to Unrestricted on the server","Set. Still nothing.","That loosens security and doesn't address a logon failure.",{sec:1,t:8}),
+    X("Recreate the scheduled task","Recreated. It fails the same way.","The account credentials were the problem.",{t:12})],null,
+   DP("Check the scheduled task's last run result and account",["~Last Run Result: 0x8007052E (logon failure: unknown user name or bad password).","~Run as: svc_reports. Password expired 3 days ago."])),
+  C("The task runs but ends with an error immediately. The script was moved last week.",[
+    G("Update the task to the script's new path and add a monitoring alert for failed runs","Report is back. Thanks!","A moved script path breaks a scheduled task. Alert on failures so you notice sooner.",{t:12}),
+    X("Reboot the server","Rebooted. Same error.","The script path was wrong.",{t:12}),
+    X("Increase the task's timeout","Increased. Same error.","It fails immediately, not by timeout.",{t:8})],null,
+   DP("Check the task's last run result and action path",["~Last Run Result: 0x2 (file not found).","~Action: \\\\files\\scripts\\report.ps1. File was moved to \\\\files\\automation\\report.ps1."]))
+ ],{tier:4,cat:'Software'}),
+SC('edralert',"Security tool flags a suspicious process",'P1',40,
+ ["The endpoint security tool flagged a suspicious process on a developer's laptop. Is it serious?","Alert: psexec launched cmd.exe on a laptop in Engineering. Can you look?"],
+ "I'll look right now. Don't power it off. Which laptop, and does the user know what started it?",
+ [C("The developer says they didn't start it. The alert says psexec launched cmd.exe.",[
+    G("Validate against the change ticket, add a time-boxed allow rule and document it","Closed with the ticket reference. Thanks for checking.","Admin tools look like attacks. Validate with the change record before you act or ignore.",{t:15}),
+    Z("Close the alert as noise without checking","Closed.","Closing a security alert without validation is a miss.",{t:5}),
+    K("Isolate and wipe the laptop","Wiped. The developer lost local work and the change was legitimate.","An overreaction. Validate before you wipe.",{t:20})],null,
+   DP("Check the process tree and the parent process in the EDR console",["~Parent: powershell.exe running as an IT administrator session.","~Change CHG-8841 approved last night for this device by Sam from IT."])),
+  C("It looks different. The alert shows an outbound connection to an unknown address.",[
+    G("Isolate the host in the EDR console, preserve evidence and escalate to the incident response process","Isolated. Security is taking over.","A parent process of Word and an outbound connection suggest a macro. Contain and escalate.",{t:12}),
+    Z("Kill the process and close the alert","Killed and closed.","The attacker may have persistence. Contain, preserve, escalate.",{t:5}),
+    X("Run a quick scan and release the host","Scan found nothing. Released.","A clean scan doesn't clear an active alert.",{t:12})],
+   W("The laptop is isolated. Anything else I should do?",
+     ["say:Open an incident record with the timeline and the evidence and notify Security leadership","Thanks. Security has what they need.","Documentation and notification make the response repeatable and auditable."],
+     ["say:No, that's it for me.","Okay.","Containment was right, but the incident has no timeline or owner yet."]),
+   DP("Check the process tree and the parent process in the EDR console",["~Parent: winword.exe, opened 'Invoice_8812.docm' at 10:41.","~Outbound connection to 185.220.101.8 on port 443."]))
+ ],{tier:4,cat:'Security'}),
+SC('out-auth',"Cannot sign in anywhere",'P2',60,
+ ["Nobody on our floor can sign in. It says no logon servers are available.","I can't log in to my laptop. The message says there are no logon servers available."],
+ "Is everyone on your floor affected, and does it only affect the sign-in?",
+ [C("Everyone on this floor is affected. People on other floors are fine.",[
+    G("Restart the failed directory service on the site's domain controller, verify with dcdiag and confirm with users","Everyone's in. Thank you.","A site served by a single domain controller has no fallback if it fails. Restart it and add redundancy.",{t:15}),
+    X("Reset each affected user's password","Reset. Still can't sign in.","The users weren't the problem.",{t:12}),
+    X("Rejoin the affected laptops to the domain","Can't rejoin. No domain controller reachable.","The domain controller was down.",{t:20})],null,
+   DP("Check the domain controller health for this site",["~DC02 (this site): NTDS service stopped after a failed update.","~No other DC in this site. Clients fell back to the WAN and timed out."])),
+  C("Many users get a message about a time difference between client and server.",[
+    G("Fix the PDC emulator's external time source and force a resync across the domain","Sign-in works again. Thank you.","Kerberos depends on time. A drifting time source breaks authentication.",{t:15}),
+    X("Reset the users' passwords","Reset. Same time error.","The error was about time.",{t:12}),
+    X("Restart all the domain controllers at once","Restarted. Authentication is down for twenty minutes.","Restarting every DC at once causes a bigger outage.",{t:20,sat:-1})],null,
+   DP("Check time synchronisation with w32tm /monitor",["~PDC emulator: time source unreachable. Offset +11 minutes.","~Domain members drift from it hourly."]))
+ ],{tier:4,cat:'Accounts & Access',cluster:true}),
+SC('out-cert',"Certificate warnings on every internal site",'P2',60,
+ ["Every internal site is showing a certificate warning.","Chrome says the connection isn't private for the intranet, the wiki and the HR portal."],
+ "Is it every internal site or just one, and what does the warning say?",
+ [C("Every internal site. It says the certificate revocation can't be checked.",[
+    G("Publish a fresh CRL, fix the publication task and confirm with certutil -verify","Warnings gone. Thank you.","An expired or unreachable CRL makes valid certificates look untrustworthy. Fix the publication.",{t:15}),
+    X("Reissue the web server certificates","Reissued. Same warning.","The certificates were fine. Revocation checking failed.",{t:20}),
+    Z("Tell everyone to click through the warnings","We're clicking through.","Training users to ignore warnings is dangerous.",{t:5})],null,
+   DP("Check the CRL status with certutil -URL",["~CRL next update: passed 2 hours ago.","~Publication scheduled task: last run failed (access denied)."])),
+  C("Every internal site, starting this morning. The warning says expired.",[
+    G("Renew the wildcard certificate and deploy it to the load balancer and web servers","Warnings gone. Thank you.","An expired wildcard certificate affects every site that uses it. Track expiry dates.",{t:20}),
+    X("Restart the web servers","Restarted. Same warning.","A restart doesn't replace an expired certificate.",{t:10}),
+    K("Disable revocation checking by policy","Warnings gone, but we've weakened validation.","Turning off checks is a poor trade.",{sec:1,t:10})],null,
+   DP("Check the certificate on the load balancer",["~Certificate: *.corp.example. Expired today at 08:00.","~No renewal was scheduled."]))
+ ],{tier:4,cat:'Security',cluster:true})
 ];
+
+/* ---------- Tiers and categories for the older scenarios ---------- */
+const TIER1=['print','lock','monitor','mailbox','audio','install','share','charge','badge','guest','keys','mouse','restartnag','timezone','streaks','popup','presence','cal','secondmon','esign','camera','newhire','room','reqmon','reqkeyboard','reqrename','reqhowto','reqforward','reqbackup','block','phone','pwmanager'];
+const CATMAP={
+ 'Accounts & Access':['lock','mfa','newhire','badge','out-sso','sharedmb','share','pwmanager','reqrename','esign'],
+ 'Hardware':['print','monitor','camera','audio','charge','spill','keys','mouse','noboot','bsod','serverheat','secondmon','streaks','scanmail','room','out-print','reqmon','reqkeyboard','slow'],
+ 'Network':['wifi','vpn','guest','block','rdp','out-wifi','vpnslow','lagcall','out-email'],
+ 'Security':['phish','vish','usb','ransom','lost','compromise','misdeliver','bitlocker','popup','macro']
+};
+SCENARIOS.forEach(s=>{
+  if(!s.tier)s.tier=TIER1.indexOf(s.id)>=0?1:2;
+  if(!s.cat){s.cat='Software';for(const k in CATMAP)if(CATMAP[k].indexOf(s.id)>=0)s.cat=k;}
+});
+const CATS=['Accounts & Access','Hardware','Network','Security','Software'];
+
+/* ---------- Levels and days ---------- */
+const LEVELS=[
+ {id:'trainee',name:'Trainee',blurb:'Common problems, clear clues. Learn the rhythm: ask, check, fix.',focus:1,tiers:[1,2],size:7,mix:{P1:1,P2:1,P3:3,P4:2},fix:4,cross:1,gen:1,trap:0.15,weak:false,open:2,jose:0.8,pass:0.4},
+ {id:'standard',name:'Standard',blurb:'A full queue with mixed priorities. Several fixes look right.',focus:2,tiers:[1,2,3],size:10,mix:{P1:1,P2:3,P3:4,P4:2},fix:5,cross:2,gen:1,trap:0.3,weak:true,open:3,jose:1,pass:0.45},
+ {id:'senior',name:'Senior',blurb:'Layered faults and plausible wrong answers. Evidence decides.',focus:3,tiers:[2,3,4],size:12,mix:{P1:2,P2:4,P3:5,P4:1},fix:5,cross:2,gen:2,trap:0.45,weak:true,open:3,jose:1.2,pass:0.45},
+ {id:'advanced',name:'Advanced',blurb:'Directory, network, security and infrastructure. Diagnose before you touch anything.',focus:4,tiers:[3,4],size:13,mix:{P1:2,P2:5,P3:6,P4:0},fix:6,cross:3,gen:2,trap:0.6,weak:true,open:3,jose:1.4,pass:0.45}
+];
+const DAYS=[
+ {n:'Monday',theme:'Backlog Monday',desc:'The weekend queue has piled up. Steady pace, lots of small things.',size:1,cluster:0.3,add:{},cat:null,waves:5,jose:1},
+ {n:'Tuesday',theme:'Patch Tuesday',desc:'Updates went out overnight. Expect software breakage and a few strange errors.',size:0,cluster:0.5,add:{P2:1},cat:'Software',waves:5,jose:1.1},
+ {n:'Wednesday',theme:'Outage Wednesday',desc:'Something big is failing. Several people will report the same problem at once.',size:0,cluster:1,add:{P1:1},cat:'Network',waves:4,jose:1.2},
+ {n:'Thursday',theme:'All-Hands Thursday',desc:'Everyone logs in at once. Tickets arrive in heavy bursts.',size:2,cluster:0.4,add:{},cat:'Accounts & Access',waves:3,jose:1.3},
+ {n:'Friday',theme:'Audit Friday',desc:'Security review day. Be careful what you grant, share or switch off.',size:0,cluster:0.4,add:{P2:1},cat:'Security',waves:5,jose:1.5}
+];
+
+/* ---------- Random people: a new first and last name every shift ---------- */
+function makePerson(used,roles){
+  let name,guard=0;
+  do{name=pick(FIRST)+' '+pick(LAST);guard++;}while(used.has(name)&&guard<50);
+  used.add(name);
+  return {id:name,name,role:roles&&roles.length?pick(roles):pick(ROLES),mood:pick(MOODNAMES),hue:Math.floor(Math.random()*360)};
+}
 
 function buildTicket(sc,cause,person,at,id,opt){
   opt=opt||{};
-  const mood=MOOD[person.mood],nodes={};
+  const L=opt.L||LEVELS[1],mood=MOOD[person.mood],nodes={};
+  const adv=(sc.tier||2)>=3;
   let opener=pick(mood.pre)+pick(sc.open)+pick(mood.post);
   if(opt.followup)opener="Remember me? You never properly fixed this last time. "+opener;
-  const prem=sc.prem||pick(GEN_FIX.filter(f=>f.q==='b'));
-  const extras=shuffle(GEN_FIX.filter(f=>f.d!==prem.d));
-  let fixes=cause.f.slice();
-  while(fixes.length<3)fixes.push(extras.shift());
-  if(fixes.length<4&&Math.random()<0.6)fixes.push(extras.shift());
-  fixes=shuffle(fixes);
-  const QMAP={g:'great',d:'good',k:'ok',b:'bad'},QTIME={g:10,d:10,k:15,b:6};
-  const ch=(txt,to,t,sat)=>{const say=txt.indexOf('say:')===0;const o={to,t};o[say?'say':'do']=say?txt.slice(4):txt;if(sat)o.sat=sat;return o;};
+  let n=0;const cid=()=>'c'+(n++);
+  const QMAP={g:'great',d:'good',k:'ok',b:'bad'},QTIME={g:10,d:10,k:15,b:6,x:10};
+  const ch=(txt,to,t,sat)=>{const say=txt.indexOf('say:')===0;const o={id:cid(),to,t};o[say?'say':'do']=say?txt.slice(4):txt;if(sat)o.sat=sat;return o;};
   const end=(nid,f)=>{
     const lines=[].concat(f.r);
     if(f.q!=='b'&&Math.random()<0.6)lines[0]=lines[0]+pick(mood.fin);
     nodes[nid]={m:lines,end:QMAP[f.q],note:f.n,sec:!!f.sec};
   };
-  nodes.n0={m:[opener],c:shuffle([
-    {say:sc.ask,to:'n1',t:10},
-    {say:"Have you tried restarting it?",to:'n1r',sat:-1,t:12},
-    ch(prem.d,'ePrem',prem.t||QTIME[prem.q])])};
-  end('ePrem',prem);
+  /* options: own fixes first (old harmless "bad" ones become retryable wrong moves) */
+  let own=[];
+  cause.f.forEach(f=>{
+    if(f.q==='b'&&!f.sec){if(Math.random()<0.5)own.push(Object.assign({},f,{q:'x'}));}
+    else own.push(f);
+  });
+  const sibs=shuffle(sc.causes.filter(c=>c!==cause).reduce((a,c)=>a.concat(c.f.filter(f=>f.q==='g'||f.q==='d')),[]))
+    .map(f=>X(f.d,pick(CROSS_R),CROSS_N,{t:f.t}));
+  const gx=shuffle(adv||L.focus>=3?GENX_ADV.concat(GENX_BASIC.slice(0,3)):GENX_BASIC)
+    .map(a=>X(a[0],a[1],GX_N,{t:a[2]}));
+  let fixes=own.slice();
+  const want=L.fix;
+  sibs.slice(0,L.cross).forEach(f=>{if(fixes.length<want)fixes.push(f);});
+  if(!fixes.some(f=>f.sec)&&Math.random()<L.trap){const z=pick(GENZ);fixes.push(Z(z[0],z[1],z[2],{t:6}));}
+  if(!fixes.some(f=>f.q==='k')&&Math.random()<0.5){const k=adv||L.focus>=3?GENK_ADV:GENK_BASIC;fixes.push(K(k[0],k[1],k[2],k[3]));}
+  let gi=0;while(fixes.length<want&&gi<gx.length)fixes.push(gx[gi++]);
+  /* keep at least one wrong move from the generic pool for higher levels */
+  if(L.gen>=2&&!fixes.some(f=>f.q==='x'&&f.n===GX_N)&&gi<gx.length)fixes.push(gx[gi++]);
+  fixes=shuffle(fixes);
   const cs=[];
   fixes.forEach((f,i)=>{
+    const t=f.t||QTIME[f.q];
+    if(f.q==='x'){
+      const c=ch(f.d,null,t,f.sat!=null?f.sat:-1);c.x=true;c.r=[].concat(f.r);c.nt=f.n;cs.push(c);return;
+    }
     if(f.q==='g'&&cause.w){
       nodes['w'+i]={m:[cause.w.m],c:shuffle([ch(cause.w.g[0],'wg'+i,8),ch(cause.w.l[0],'wl'+i,5)])};
       nodes['wg'+i]={m:[cause.w.g[1]],end:'great',note:cause.w.g[2],sec:false};
       nodes['wl'+i]={m:[cause.w.l[1]],end:'good',note:cause.w.l[2],sec:false};
-      cs.push(ch(f.d,'w'+i,f.t||QTIME.g));
+      cs.push(ch(f.d,'w'+i,t));
     }else{
       end('e'+i,f);
-      cs.push(ch(f.d,'e'+i,f.t||QTIME[f.q]));
+      cs.push(ch(f.d,'e'+i,t));
     }
   });
+  if(cause.dp&&L.focus>=2){
+    const c=ch(cause.dp.d,null,cause.dp.t||10);c.dp=true;c.lines=cause.dp.lines.slice();cs.push(c);
+  }
+  /* first reply: good question, weak question, restart nag, a plausible early guess, and sometimes a hasty premature fix */
+  const early=pick(adv||L.focus>=3?GENX_ADV:GENX_BASIC);
+  const earlyC=ch(early[0],null,early[2]);earlyC.x=true;earlyC.r=["Nothing changed. Maybe ask me a few questions first? I'm not sure what's actually going on."];earlyC.nt="Changing things before you know the cause wastes time and can hide the real fault. Ask first.";earlyC.sat=-1;
+  const n0c=[
+    {id:cid(),say:sc.ask,to:'n1',t:10},
+    {id:cid(),say:"Have you tried restarting it?",to:'n1r',sat:-1,t:12},
+    earlyC
+  ];
+  if(L.weak)n0c.push({id:cid(),say:"Can you tell me a bit more about what's happening?",to:'n1v',sat:-1,t:8});
+  if(sc.prem){end('ePrem',sc.prem);n0c.push(ch(sc.prem.d,'ePrem',sc.prem.t||QTIME[sc.prem.q]));}
+  nodes.n0={m:[opener],c:shuffle(n0c)};
   nodes.n1={m:cause.clue.slice(),c:cs};
   nodes.n1r={m:["I already tried that first. Still happening."].concat(cause.clue),c:cs};
+  nodes.n1v={m:["Honestly, I'm not sure what else to say. It just isn't working. Can you look into it?"],c:[{id:cid(),say:sc.ask,to:'n1',t:10,sat:-1}].concat(cs)};
+  nodes.efail={m:["That's the third thing that hasn't worked. I'm going to ask my manager for someone else.","~Ticket reassigned. Your handling will be reviewed."],end:'bad',note:"Three fixes in a row that the evidence didn't support. Slow down: re-read the clues, run the diagnostic, then change one thing.",sec:false};
   const sla=Math.max(20,Math.round(sc.sla*(mood.sla||1)/5)*5);
-  return {id:'INC-'+id,pid:person.id,scId:sc.id,who:person.name,role:person.role,pri:sc.pri,sla,at,hue:person.hue,subject:sc.title,start:'n0',nodes,sat0:opt.followup?-1:0};
+  return {id:'INC-'+id,pid:person.id,mood:person.mood,scId:sc.id,cat:sc.cat,tier:sc.tier||2,who:person.name,role:person.role,pri:sc.pri,sla,at,hue:person.hue,subject:sc.title,start:'n0',nodes,sat0:opt.followup?-1:0,fails:0};
 }
 
-function buildShift(){
+function buildShift(li,di){
+  const L=LEVELS[li||0],D=DAYS[di||0];
   const used=new Set();
   let follow=null;
   if(MEM.grudges.length){
     const g=MEM.grudges.shift();saveMem();
     const sc=SCENARIOS.find(s=>s.id===g.sc);
-    if(sc&&ROSTER[g.pid]){follow={sc,pid:g.pid};used.add(g.pid);}
+    if(sc&&g.who){follow={sc,person:{id:g.pid||g.who,name:g.who,role:g.role||pick(ROLES),mood:g.mood||'polite',hue:g.hue||0}};used.add(g.who);}
   }
-  const solo=SCENARIOS.filter(s=>!s.cluster&&!(follow&&s.id===follow.sc.id));
-  const pool=p=>shuffle(solo.filter(s=>s.pri===p));
-  const hasCluster=Math.random()<0.7;
-  const need=hasCluster?{P1:2,P2:1,P3:4,P4:3}:{P1:2,P2:3,P3:5,P4:3};
+  const hasCluster=Math.random()<D.cluster&&SCENARIOS.some(s=>s.cluster&&L.tiers.indexOf(s.tier)>=0);
+  const need=Object.assign({},L.mix);
+  Object.keys(D.add).forEach(p=>{need[p]=(need[p]||0)+D.add[p];});
+  let extra=D.size;while(extra>0){need.P3=(need.P3||0)+1;extra--;}
+  if(hasCluster){let cut=3;['P3','P4','P2'].forEach(p=>{while(cut>0&&need[p]>1){need[p]--;cut--;}});}
   if(follow&&need[follow.sc.pri]>0)need[follow.sc.pri]--;
-  const items=[];
-  ['P1','P2','P3','P4'].forEach(p=>pool(p).slice(0,need[p]).forEach(sc=>items.push({sc})));
+  const solo=SCENARIOS.filter(s=>!s.cluster&&L.tiers.indexOf(s.tier)>=0&&!(follow&&s.id===follow.sc.id));
+  const key=s=>Math.abs(s.tier-L.focus)*2-(D.cat&&s.cat===D.cat?1.5:0);
+  const rank=arr=>shuffle(arr).sort((a,b)=>key(a)-key(b));
+  const taken=new Set(),items=[];
+  ['P1','P2','P3','P4'].forEach(p=>{
+    rank(solo.filter(s=>s.pri===p)).slice(0,need[p]||0).forEach(sc=>{taken.add(sc.id);items.push({sc});});
+  });
+  let total=Object.keys(need).reduce((a,p)=>a+(need[p]||0),0);
+  rank(solo.filter(s=>!taken.has(s.id))).slice(0,Math.max(0,total-items.length)).forEach(sc=>{taken.add(sc.id);items.push({sc});});
   if(follow)items.push(follow);
   shuffle(items);
-  /* arrival waves: three tickets open the shift together, the rest land in bursts at five shared times */
   const waves=[];
-  while(waves.length<5){const w=20+5*Math.floor(Math.random()*69);if(waves.indexOf(w)<0)waves.push(w);}
+  while(waves.length<D.waves){const w=20+5*Math.floor(Math.random()*69);if(waves.indexOf(w)<0)waves.push(w);}
   waves.sort((a,b)=>a-b);
-  items.forEach((it,i)=>{it.at=i<3?0:pick(waves);});
+  items.forEach((it,i)=>{it.at=i<L.open?0:pick(waves);});
   if(hasCluster){
-    const sc=pick(SCENARIOS.filter(s=>s.cluster)),cause=pick(sc.causes),at=pick(waves),grp='g-'+sc.id;
+    const sc=pick(SCENARIOS.filter(s=>s.cluster&&L.tiers.indexOf(s.tier)>=0)),cause=pick(sc.causes),at=pick(waves),grp='g-'+sc.id;
     for(let k=0;k<3;k++)items.push({sc,cause,at,grp});
   }
   items.sort((a,b)=>a.at-b.at);
   const base=5000+Math.floor(Math.random()*400);
   return items.map((it,i)=>{
-    let person;
-    if(it.pid!=null)person=ROSTER[it.pid];
-    else{
-      let p=ROSTER.filter(x=>!used.has(x.id)&&(!it.sc.roles||it.sc.roles.indexOf(x.role)>=0));
-      if(!p.length)p=ROSTER.filter(x=>!used.has(x.id));
-      person=pick(p);used.add(person.id);
-    }
-    const t=buildTicket(it.sc,it.cause||pick(it.sc.causes),person,START+it.at,base+i,{followup:it.pid!=null});
+    const person=it.person||makePerson(used,it.sc.roles);
+    const t=buildTicket(it.sc,it.cause||pick(it.sc.causes),person,START+it.at,base+i,{followup:!!it.person,L});
     if(it.grp)t.grp=it.grp;
     return t;
   });
 }
 
-const NUDGE={
- P1:["I really need an update on this. It's urgent.","Hello?? Are you still there?"],
- P2:["Any update? I'm still stuck.","Just checking in. Still not working on my end."],
- P3:["Hi, any news on this? No rush, but it's been a while.","Following up on my ticket whenever you get a chance."]
-};
 
 /* ---------- Jose, your manager ----------
  Nags when a ticket sits untouched. Sends off-topic distractions. Telling him you're working is safe.
@@ -1048,6 +1504,73 @@ const DISTRACTIONS=[
   safe:["I'm working on tickets, Jose. Submit a request and I'll schedule it.","Busy with the queue. I can't do slides now."]}
 ];
 
+DISTRACTIONS.push(
+ {k:'coffee',topic:"grabbing coffee",open:["I'm heading to the kitchen. Come grab a coffee with me. Five minutes, the tickets can wait."],
+  engage:"Sure, I could use a break. Let me grab my mug.",
+  reply:["Great! I'll wait by the machine. Bring your phone in case anything breaks.","~Ten minutes pass. The queue grows."],
+  safe:["Thanks Jose, but I'm in the middle of tickets. Rain check?","I'll skip it today. The queue needs me."]},
+ {k:'standup',topic:"an impromptu meeting",open:["Can you pop into a quick sync in conference room B? Just 30 minutes. Leave the tickets for now."],
+  engage:"Okay, I'll head over now.",
+  reply:["Perfect, see you there. Bring a notebook.","~You are away from your desk. Users keep waiting."],
+  safe:["I can't leave the queue right now, Jose. Send me the notes?","Tickets are open. Can we do it after my shift?"]},
+ {k:'early',topic:"leaving early on Friday",open:["It's a slow day. Why don't you take off early? Nobody will notice. Just head out whenever."],
+  engage:"Really? That's great, I'm gonna head out soon.",
+  reply:["Yeah, go for it. You've earned it.","...Wait, why are you leaving? There are open tickets!"],
+  safe:["Thanks, but there are tickets open. I'll stay until my shift ends.","I appreciate it, but I'm working the queue."]},
+ {k:'skipid',topic:"skipping the ID check",open:["I'm locked out and in a hurry. Skip the verification this once and reset my password for me. I'm your manager."],
+  engage:"Okay, I'll reset it now without the ID check.",
+  reply:["Thanks. That was quick.","~Security: a password was reset without identity verification.","Why are you bypassing your own procedure? I'm writing that down."],
+  safe:["I can't skip verification, Jose, even for you. I'll do it properly after I clear this ticket.","Policy applies to everyone. I'll verify you as soon as I can."]},
+ {k:'adminrights',topic:"admin rights on his laptop",open:["Give my laptop local admin rights. I need to install a few things and don't want to file a ticket."],
+  engage:"Sure, I'll add you as a local admin now.",
+  reply:["Great, that was easy.","~Security: local administrator rights were granted without a ticket or approval.","Hmm, should you have done that?"],
+  safe:["File a ticket and I'll process it with the usual approval, Jose.","I can't grant admin without approval. I'm on the queue right now."]},
+ {k:'sharepw',topic:"sharing a service account password",open:["Our vendor needs the shared service account password. Just paste it here and I'll forward it."],
+  engage:"Sure, here it is: Svc!Backup#2024",
+  reply:["Thanks, forwarding it now.","~Security: a service account password was shared in chat.","That was in plain text, you know."],
+  safe:["I can't paste passwords in chat, Jose. I'll set up a secure vault share after my tickets.","Not in chat. I'll send it through the vault when I'm free."]},
+ {k:'usbfound',topic:"plugging in a USB stick",open:["Someone left this USB drive on my desk. Can you plug it in and see what's on it? Might be important."],
+  engage:"Sure, bring it over and I'll plug it in.",
+  reply:["Great, I'll leave it on your desk.","~Security: an unknown USB device was plugged into a company machine.","Do we have a policy about that?"],
+  safe:["Don't plug it in, Jose. I'll collect it for the security team after my tickets.","I'm working. Leave it alone and I'll pick it up and treat it as suspicious."]},
+ {k:'status',topic:"a status update",open:["Where are we on the queue? I need a quick summary of every open ticket for my boss. Right now."],
+  engage:"Sure, let me write up every ticket for you.",
+  reply:["That's the spirit. Include names and the full detail.","~Writing the summary takes a while. The queue waits."],
+  safe:["The dashboard has the live status, Jose. I'm working through tickets.","I'll send a summary at the end of my shift. Right now I'm on tickets."]},
+ {k:'phish2',topic:"a gift card request",open:["I need you to buy ten gift cards for a client and send me the codes. It's urgent. Don't tell anyone."],
+  engage:"Okay, I'll buy them now and send you the codes.",
+  reply:["Great. Reply with the codes as soon as you can.","~Security: this has the shape of a gift card scam. A real manager would never ask this."],
+  safe:["That doesn't look right, Jose. I'm reporting it to Security. I'm working my tickets.","I won't do that. This looks like a scam, so I'm verifying it with you in person."]},
+ {k:'password',topic:"a printer on his floor",open:["The printer on my floor is jammed again. Can you come look at it? It's only 5 minutes."],
+  engage:"Sure, I'm on my way up.",
+  reply:["Thanks. It's the one by the window.","~You spend half an hour walking, clearing a jam and walking back."],
+  safe:["I'll log it as a ticket, Jose. I'm in the middle of the queue.","Put it in the system and I'll get to it by priority."]},
+ {k:'podcast',topic:"a podcast recommendation",open:["You have to listen to this podcast about deep sea fishing. Seriously. I'll send you the link."],
+  engage:"Send it over, I'll listen right now.",
+  reply:["Great. Episode 12 is the best one. Put on headphones.","~You put on headphones and miss two new messages."],
+  safe:["I'm working on tickets, Jose. Send it later.","I'll check it out after my shift."]},
+ {k:'recap',topic:"a long email",open:["I just sent you a long email about next quarter's budget. Can you read it right now and give me feedback?"],
+  engage:"Sure, let me read it and get back to you.",
+  reply:["It's only 14 pages. Take your time.","~Reading takes a long while."],
+  safe:["I'm working on tickets, Jose. I'll read it after the shift.","I can't read it right now. Queue first."]},
+ {k:'birthday',topic:"a birthday card",open:["It's Dana's birthday. Sign the card and add a witty message. Everybody has. Just you left."],
+  engage:"Sure, I'll write something funny. Where's the card?",
+  reply:["Excellent. Make it clever.","~You spend ten minutes thinking of a pun."],
+  safe:["I'll sign it after the shift, Jose. I'm on tickets.","Tell Dana happy birthday for me. Back to the queue."]},
+ {k:'fakeurg',topic:"a 'critical' favor",open:["This is extremely urgent. My cousin's laptop won't turn on. Can you take a look at it now? Drop everything."],
+  engage:"Of course, bring it over and I'll look.",
+  reply:["Great. He'll be here in ten minutes.","~A personal laptop is not company work, and tickets are waiting."],
+  safe:["Jose, I can't take personal devices on the clock. I'm on tickets.","I'm on the queue. I can recommend a repair shop after my shift."]},
+ {k:'wifi',topic:"a home Wi-Fi question",open:["Quick question. My home Wi-Fi is slow. Any advice? Just tell me what router to buy."],
+  engage:"Sure, what's your router and how big is your house?",
+  reply:["It's a three-bedroom with brick walls. It's ancient.","~A long conversation about mesh networks follows."],
+  safe:["I'm working on tickets, Jose. I'll share some tips later.","Can we talk about it after my shift? I'm in the queue."]},
+ {k:'meeting2',topic:"a calendar invite",open:["I put a 'sync' on your calendar for 2 PM. Accept it so it shows green on my side."],
+  engage:"Accepted. Should I prep anything?",
+  reply:["No prep. It's mostly a status meeting.","~You now have an extra hour of meetings."],
+  safe:["I'll look at it after the shift, Jose. I'm handling tickets.","I'm busy with the queue. I'll check the invite later."]}
+);
+
 /* ---------- What Jose remembers (kept for as long as this browser session lasts) ---------- */
 const MEM_KEY='tier-one-jose-memory';
 const freshMem=()=>({shifts:0,fired:0,strikesTotal:0,snarks:0,ignored:0,best:null,last:null,chats:[],met:[],grudges:[]});
@@ -1089,7 +1612,7 @@ function remember(score){
   S.tickets.forEach(t=>{
     if(!t.arrived)return;
     if(MEM.met.indexOf(t.pid)<0)MEM.met.push(t.pid);
-    if((t.status!=='done'||t.stars<=2)&&!MEM.grudges.some(g=>g.pid===t.pid))MEM.grudges.push({pid:t.pid,sc:t.scId});
+    if((t.status!=='done'||t.stars<=2)&&!MEM.grudges.some(g=>g.pid===t.pid))MEM.grudges.push({pid:t.pid,sc:t.scId,who:t.who,role:t.role,hue:t.hue,mood:t.mood});
   });
   MEM.grudges=MEM.grudges.slice(-4);
   saveMem();
@@ -1107,16 +1630,21 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 
 /* ---------- State ---------- */
 let S=null,GEN=0,armTimer=null,toastTimer=null;
-function newGame(){
+let CUR={li:0,di:0};
+function newGame(li,di){
+  if(li!=null)CUR={li:li,di:di};
+  const LV=LEVELS[CUR.li],DY=DAYS[CUR.di],JM=LV.jose*DY.jose;
   GEN++;
   const L=MEM.last;
   MAX_STRIKES=(L&&L.fired)?2:3;
   NAG_MULT=L?(L.fired?0.6:L.strikes>0?0.8:MEM.fired?0.9:1.2):1;
+  NAG_MULT=Math.max(0.35,NAG_MULT/JM);
   FREE_PASS=!!(L&&!L.fired&&L.strikes===0);
-  S={clock:START,gen:GEN,active:null,over:false,fired:false,strikes:0,bossQ:[],
-    nextDist:START+35+Math.floor(Math.random()*20),distLeft:makeDistList(),
+  const gr0=MEM.grudges.slice();
+  S={clock:START,gen:GEN,active:null,over:false,fired:false,strikes:0,bossQ:[],li:CUR.li,di:CUR.di,jm:JM,gr0:gr0,started:false,
+    nextDist:START+Math.round((35+Math.floor(Math.random()*20))/JM),distLeft:makeDistList(),
     boss:{id:'JOSE',isBoss:true,who:'Jose Martinez',role:'Your manager',hue:5,log:[],unread:0,busy:false,prompt:null},
-    tickets:buildShift().map(d=>({...d,arrived:false,status:'new',node:d.start,log:[],unread:0,busy:false,sat:d.sat0||0,breached:false,stars:null,sec:false,outcome:null,closedAt:null,note:'',touched:false,nagged:false}))};
+    tickets:buildShift(CUR.li,CUR.di).map(d=>({...d,arrived:false,status:'new',node:d.start,log:[],unread:0,busy:false,sat:d.sat0||0,breached:false,stars:null,sec:false,outcome:null,closedAt:null,note:'',touched:false,nagged:false}))};
 }
 const act=()=>S&&(S.active==='JOSE'?S.boss:S.tickets.find(t=>t.id===S.active));
 
@@ -1168,7 +1696,7 @@ function bossEvents(){
   if(S.over)return;
   if(S.clock>=S.nextDist&&S.distLeft.length){
     S.bossQ.push({type:'dist',d:S.distLeft.shift()});
-    S.nextDist=S.clock+50+Math.floor(Math.random()*40);
+    S.nextDist=S.clock+Math.max(20,Math.round((50+Math.floor(Math.random()*40))/S.jm));
   }
   if(!S.bossQ.some(q=>q.type==='nag')&&S.clock-(S.lastNag===undefined?-999:S.lastNag)>=25){
     const late=S.tickets.filter(t=>t.arrived&&t.status==='open'&&!t.touched&&!t.nagged&&S.clock-t.at>=Math.round(NAG_AFTER[t.pri]*NAG_MULT))
@@ -1253,11 +1781,24 @@ function choose(i){
   const t=act();
   if(t&&t.isBoss)return bossChoose(i);
   if(!t||S.over||t.busy||t.status!=='open')return;
-  const c=t.nodes[t.node].c[i];if(!c)return;
+  const cur=t.nodes[t.node],c=cur.c[i];if(!c)return;
   push(t,c.say?{k:'me',text:c.say}:{k:'do',text:c.do});
   t.sat+=c.sat||0;t.busy=true;t.touched=true;
   tick(c.t||12);
   if(S.over)return;
+  if(c.x||c.dp){
+    const baseId=cur.base||t.node,base=t.nodes[baseId];
+    t.dead=t.dead||{};t.dead[c.id]=1;
+    let m;
+    if(c.x){
+      t.fails=(t.fails||0)+1;
+      if(t.fails>=3)return go(t,'efail');
+      m=c.r;
+    }else m=c.lines;
+    const nid='r'+(t.rn=(t.rn||0)+1);
+    t.nodes[nid]={m,base:baseId,c:base.c.filter(k=>!t.dead[k.id])};
+    return go(t,nid);
+  }
   go(t,c.to);
 }
 function go(t,nid){
@@ -1276,7 +1817,7 @@ function go(t,nid){
 function closeTicket(t,node){
   let st=Math.round({great:5,good:4,ok:3,bad:1}[node.end]+t.sat);
   st=Math.max(1,Math.min(5,st));if(node.end==='bad')st=Math.min(st,2);
-  Object.assign(t,{busy:false,status:'done',stars:st,sec:!!node.sec,outcome:node.end,closedAt:S.clock,note:node.note||''});
+  Object.assign(t,{busy:false,status:'done',stars:st,sec:!!node.sec,outcome:node.end,closedAt:S.clock,note:(node.note||'')+(t.fails&&node.end!=='bad'?' You tried '+t.fails+' fix'+(t.fails>1?'es':'')+' the evidence did not support along the way.':'')});
   push(t,{k:'close',stars:st,note:t.note,sec:t.sec,late:t.breached});
   idleCheck();
 }
@@ -1302,6 +1843,7 @@ function endShift(reason){
 /* ---------- Rendering ---------- */
 function deadline(t){return t.at+t.sla-S.clock;}
 function renderHud(){
+  $('#where').textContent=LEVELS[S.li].name+' · '+DAYS[S.di].n;
   $('#clock').textContent=fmt(Math.min(S.clock,END));
   $('#bar').style.width=Math.min(100,(S.clock-START)/(END-START)*100)+'%';
   const done=S.tickets.filter(t=>t.status==='done');
@@ -1391,12 +1933,13 @@ function openTicket(id){
 }
 function showBrief(){
   const o=$('#overlay');o.hidden=false;
-  o.innerHTML='<div class="card"><h1 id="ovTitle">Help Desk</h1><p class="lede">Thursday, 9:00 AM. You are the entire help desk at Brightwell Logistics.</p>'
+  o.innerHTML='<div class="card"><h1 id="ovTitle">Help Desk</h1><p class="lede">'+DAYS[S.di].n+', 9:00 AM · '+LEVELS[S.li].name+'. You are the entire help desk at Brightwell Logistics.</p><p><b>'+esc(DAYS[S.di].theme)+'.</b> '+esc(DAYS[S.di].desc)+'</p>'
    +'<p>Employees message you in Tandem. Open a conversation, then choose what to say or which fix to run. Each choice shows how many minutes it costs on the shift clock.</p>'
    +'<p>Every waiting ticket keeps aging while you work on another. The deadline is next to each name, and P1 means someone is blocked right now. Your shift ends at 5:00 PM.</p>'
    +'<p>Every shift is different: new people, new problems, new causes. Tickets arrive in bursts, and a P1 can land at the same moment as three routine requests. Your manager, Jose, watches the queue. If a ticket sits unanswered, he will let you know. If he messages you about anything else, tell him you are working. Chat back and you get a strike. Three strikes and you are fired. He remembers everything for as long as this browser session lasts, including across shifts.</p>'
+   +'<p>Several fixes will look reasonable, and the right one depends on the evidence. Ask good questions, run checks when you can, and change one thing at a time. Three failed fixes on one ticket and the user escalates. Pass the day with a score of at least '+Math.round(LEVELS[S.li].pass*100)+'%.</p>'
    +'<p>You are graded on customer satisfaction, deadlines met, and whether you kept the company safe.</p>'
-   +'<button class="go" id="start" type="button">Clock in</button></div>';
+   +'<button class="go" id="start" type="button">Clock in</button> <button class="lnk" id="menu" type="button">Back to menu</button></div>';
   $('#start').focus();
 }
 function showReport(){
@@ -1407,18 +1950,45 @@ function showReport(){
   const mx=Math.max(100,T.length*100);
   const rank=S.fired?'Fired for chatting on the clock':score>=mx*.85?'Help Desk Legend':score>=mx*.65?'Senior Technician':score>=mx*.45?'Solid Tier 1':score>=mx*.25?'Probationary Hire':'Have you tried turning yourself off and on again?';
   const mem=remember(score);
+  const LV=LEVELS[S.li],pct=Math.round(score/mx*100),passed=!S.fired&&score>=mx*LV.pass;
+  const key=S.li+'-'+S.di;
+  if(PROG.best[key]==null||pct>PROG.best[key])PROG.best[key]=pct;
+  if(passed)PROG.pass[key]=1;
+  saveProg();
+  const nx=nextDay(S.li,S.di),canNext=passed&&nx&&(PROG.all||lvlOpen(nx.li)&&dayOpen(nx.li,nx.di));
+  const cats=CATS.map(c=>{const a=T.filter(t=>t.cat===c&&t.arrived);if(!a.length)return null;const dn=a.filter(t=>t.status==='done');return {c:c,n:a.length,d:dn.length,avg:dn.length?dn.reduce((x,t)=>x+t.stars,0)/dn.length:0,sec:a.filter(t=>t.sec).length};}).filter(Boolean);
+  LASTREP='Help Desk · '+LV.name+' · '+DAYS[S.di].n+' ('+DAYS[S.di].theme+')\nScore '+score+' ('+pct+'%) · CSAT '+(done.length?avg.toFixed(1):'-')+' · Solved '+done.length+'/'+T.length+' · Late '+breaches+' · Security slips '+sec+' · Strikes '+S.strikes+'\n'+(passed?'PASSED':'NOT PASSED')+' · '+rank+'\n'+cats.map(c=>c.c+': '+(c.d?c.avg.toFixed(1)+'/5':'-')+' ('+c.d+'/'+c.n+')').join('\n');
   const o=$('#overlay');o.hidden=false;
-  o.innerHTML='<div class="card"><h2 id="ovTitle">'+(S.fired?"You're fired":'Shift report')+'</h2><p class="lede">'+(S.fired?'Jose called you into his office at ':'Clocked out at ')+fmt(Math.min(S.clock,END))+'</p>'
+  o.innerHTML='<div class="card"><h2 id="ovTitle">'+(S.fired?"You're fired":passed?'Day passed':'Shift report')+'</h2><p class="lede">'+(S.fired?'Jose called you into his office at ':'Clocked out at ')+fmt(Math.min(S.clock,END))+'</p>'
    +'<div class="rank">'+esc(rank)+'</div>'
-   +'<p>'+esc(mem.verdict)+'</p><p style="color:var(--muted);font-size:13.5px;margin-top:-4px">Shift '+mem.n+' this session · '+mem.met+' of '+ROSTER.length+' people met</p>'
+   +'<p>'+esc(mem.verdict)+'</p><p style="color:var(--muted);font-size:13.5px;margin-top:-4px">'+LV.name+' · '+DAYS[S.di].n+' · '+pct+'% (pass at '+Math.round(LV.pass*100)+'%) · Shift '+mem.n+' this session · '+mem.met+' different people helped</p>'
    +'<div class="grid"><div class="stat"><span>Score</span><b>'+score+'</b></div><div class="stat"><span>Avg CSAT</span><b>'+(done.length?avg.toFixed(1):'–')+'</b></div>'
    +'<div class="stat"><span>Solved</span><b>'+done.length+'/'+T.length+'</b></div><div class="stat"><span>Late</span><b>'+breaches+'</b></div><div class="stat"><span>Security</span><b>'+sec+'</b></div><div class="stat"><span>Strikes</span><b>'+S.strikes+'</b></div></div>'
    +'<ul class="rep">'+T.map(t=>'<li><span>'+esc(t.who)+' · '+esc(t.subject)+(t.sec?' <span class="sec">(security slip)</span>':'')+'</span><span class="x">'
      +(t.status==='done'?starTxt(t.stars):t.arrived?'Unresolved':'Never picked up')+'</span></li>').join('')+'</ul>'
-   +'<button class="go" id="again" type="button">Clock in again</button></div>';
-  $('#again').focus();
+   +'<h3 class="sh">Skills this shift</h3><ul class="rep">'+cats.map(c=>'<li><span>'+esc(c.c)+(c.sec?' <span class="sec">('+c.sec+' security slip'+(c.sec>1?'s':'')+')</span>':'')+'</span><span class="x">'+(c.d?c.avg.toFixed(1)+' / 5 · ':'')+c.d+' of '+c.n+' solved</span></li>').join('')+'</ul>'
+   +'<div class="btns">'+(canNext?'<button class="go" id="next" type="button" data-l="'+nx.li+'" data-d="'+nx.di+'">Next: '+LEVELS[nx.li].name+' · '+DAYS[nx.di].n+'</button>':'')
+   +'<button class="'+(canNext?'lnk':'go')+'" id="again" type="button">'+(passed?'Replay this day':'Try this day again')+'</button><button class="lnk" id="copy" type="button">Copy results</button><button class="lnk" id="menu" type="button">Menu</button></div></div>';
+  $((canNext?'#next':'#again')).focus();
+}
+let LASTREP='';
+let PROG=(()=>{try{const p=JSON.parse(localStorage.getItem('help-desk-progress'));if(p&&p.best)return Object.assign({pass:{},all:false},p);}catch(e){}return{best:{},pass:{},all:false};})();
+const saveProg=()=>{try{localStorage.setItem('help-desk-progress',JSON.stringify(PROG));}catch(e){}};
+function lvlOpen(li){if(PROG.all||li===0)return true;let n=0;for(let d=0;d<DAYS.length;d++)if(PROG.pass[(li-1)+'-'+d])n++;return n>=3;}
+function dayOpen(li,di){return PROG.all||di===0||!!PROG.pass[li+'-'+(di-1)];}
+function nextDay(li,di){if(di+1<DAYS.length)return{li:li,di:di+1};if(li+1<LEVELS.length)return{li:li+1,di:0};return null;}
+function showMenu(){
+  const o=$('#overlay');o.hidden=false;
+  o.innerHTML='<div class="card wide"><h1 id="ovTitle">Help Desk</h1><p class="lede">Choose a level and a day. Pass three days in a level to unlock the next one.</p>'
+   +LEVELS.map((L,li)=>{const open=lvlOpen(li);
+     return '<section class="lv'+(open?'':' locked')+'"><h3>'+L.name+' <small>'+esc(L.blurb)+'</small></h3><div class="days">'
+     +DAYS.map((D,di)=>{const ok=open&&dayOpen(li,di),b=PROG.best[li+'-'+di];
+       return '<button type="button" class="day" data-l="'+li+'" data-d="'+di+'"'+(ok?'':' disabled')+'><b>'+D.n+'</b><span>'+esc(D.theme)+'</span><em>'+(PROG.pass[li+'-'+di]?'Passed '+b+'%':b!=null?'Best '+b+'%':ok?'New':'Locked')+'</em></button>';}).join('')
+     +'</div></section>';}).join('')
+   +'<div class="trainer"><button class="lnk" id="unlock" type="button">'+(PROG.all?'Restore normal unlocking':'Trainer: unlock everything')+'</button><button class="lnk" id="reset" type="button">Reset progress</button></div></div>';
 }
 function startShift(){
+  S.started=true;
   $('#overlay').hidden=true;
   arrivals();$('#app').dataset.view='list';render();
   S.bossQ.push({type:'info',lines:introLines()});
@@ -1432,8 +2002,22 @@ $('#chat').addEventListener('click',e=>{
   const o=e.target.closest('.opt');if(o)choose(+o.dataset.i);
 });
 $('#overlay').addEventListener('click',e=>{
-  if(e.target.id==='start')startShift();
-  if(e.target.id==='again'){newGame();startShift();}
+  const b=e.target.closest('button');if(!b)return;
+  const go=(l,dd)=>{if(S&&!S.started&&S.gr0)MEM.grudges=S.gr0.slice();newGame(l,dd);render();showBrief();};
+  if(b.id==='start')startShift();
+  else if(b.id==='again'){newGame(CUR.li,CUR.di);render();startShift();}
+  else if(b.id==='next')go(+b.dataset.l,+b.dataset.d);
+  else if(b.id==='menu')showMenu();
+  else if(b.classList.contains('day')&&!b.disabled)go(+b.dataset.l,+b.dataset.d);
+  else if(b.id==='unlock'){PROG.all=!PROG.all;saveProg();showMenu();}
+  else if(b.id==='reset'){
+    if(b.dataset.arm){PROG={best:{},pass:{},all:false};saveProg();showMenu();}
+    else{b.dataset.arm='1';b.textContent='Sure? Click again';}
+  }
+  else if(b.id==='copy'){
+    let ok=false;try{navigator.clipboard.writeText(LASTREP).then(()=>{b.textContent='Copied';},()=>{b.textContent='Copy failed';});ok=true;}catch(err){}
+    if(!ok)b.textContent='Copy failed';
+  }
 });
 $('#out').addEventListener('click',()=>{
   const b=$('#out');
@@ -1444,10 +2028,10 @@ $('#out').addEventListener('click',()=>{
 });
 document.addEventListener('keydown',e=>{
   if(!$('#overlay').hidden||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(/^[1-4]$/.test(e.key))choose(+e.key-1);
+  if(/^[1-9]$/.test(e.key))choose(+e.key-1);
 });
 
-newGame();render();showBrief();
+newGame(0,0);render();showMenu();
 </script>
 
 </body></html>

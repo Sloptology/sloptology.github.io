@@ -13,14 +13,14 @@ h1{font-size:15px;margin:0;padding:10px 12px 2px;color:var(--acc);letter-spacing
 #log{flex:1;overflow-y:auto;padding:10px 12px}
 #log div{margin:0 0 8px;white-space:pre-wrap}
 .r{color:var(--acc);font-weight:700}.d{color:var(--dim)}.g{color:var(--good)}.b{color:var(--bad)}.u{color:var(--dim)}
-#bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px}
+#bar,#opts{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px}#opts:empty{display:none}#opts button{background:var(--card);color:var(--acc);border:1px solid var(--acc);border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer;text-align:left}
 #bar button{background:var(--card);color:var(--fg);border:1px solid var(--dim);border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
 #in{display:flex;gap:6px;padding:0 12px 10px}
 #in input{flex:1;min-width:0;background:var(--card);color:var(--fg);border:1px solid var(--dim);border-radius:6px;padding:8px;font:inherit}
 </style></head><body>
 <h1>⚔️ SIX-SEVEN: THE AURA CRUSADE OF OHIOSHIRE</h1>
 <div id="st"></div><div id="log"></div>
-<div id="bar"></div>
+<div id="opts"></div><div id="bar"></div>
 <div id="in"><input id="cmd" placeholder="type a command (try: help)" autocomplete="off" autocapitalize="off"><button id="go">GO</button></div>
 <script>
 const $=i=>document.getElementById(i),R=a=>a[Math.random()*a.length|0],N=(a,b)=>a+(Math.random()*(b-a+1)|0);
@@ -46,13 +46,23 @@ const LINES=["Bro really said ‘no cap’ on a crusade. Respect.","They say whi
 const AMB=["Somewhere, a goblin yells six seven.","A distant lute plays a lo-fi beat.","You feel the number 67 watching you.","A crow does a perfect nod.","The wind whispers ‘sigma’.","Someone nearby is clearly mewing.","A peasant in the distance does the Griddy and fades away.","Your aura meter hums quietly.","A pigeon whispers ‘bruh’.","Distant chanting: ‘ohio ohio ohio’.","A cow nods at you like it knows.","Your shadow does a tiny Griddy.","You smell Fanum tax in the air.","Somebody yelled ‘skibidi’ in a cathedral far away."];
 const L=$("log");let g;
 const LT={moat:['Sir Skibidus Maximus',26,5,60,'Toilets erupt from the moat, singing in harmony. ‘NOBODY crosses my moat without getting mogged!’ Sir Skibidus rises in a flush-plated crown.','Sir Skibidus flushes himself away in shame. A glowing SHARD floats up from the water.'],swamp:['Mother Mogga, Queen of Mid',26,5,60,'The swamp bubbles. A hag in a mud mask rises: ‘400 years I’ve been mid. You’re not leaving with aura.’','Mother Mogga whispers ‘...unbothered.’ and leaves a SHARD in the mud.'],monastery:['Grandmaster Mewlord',28,6,65,'Grandmaster Mewlord opens his eyes for the first time since 1347. ‘Show me your jawline, young one.’','Mewlord bows and hands you a glowing SHARD. ‘Your jaw is... acceptable.’']};
+const CC={stage:0};
+const CLS=[['Sigma Knight','+6 HP, +2 mog power, +1 defense. Starts with the Sigma Cloak.',{mx:6,pw:2,df:1,it:['shield']}],['Rizzler Bard','+30% aura gains, +20 starting aura. Starts with the Ring Light.',{am:1.3,au:20,it:['ringlight']}],['Mewing Monk','+10 HP, mew heals double. Starts with Ohio Kombucha.',{mx:10,mh:6,it:['kombucha']}],['Skibidi Sorcerer','Griddy crits much more often, +1 mog power. Starts with the Plunger of Destiny.',{gc:.2,pw:1,it:['plunger']}],['Fanum Thief','+10% aura gains. Starts with 2 random items.',{am:1.1,rnd:2}],['Doomscroller','Glass cannon: +50% aura gains but -6 HP. Starts with the Doomscroll Phone.',{am:1.5,mx:-6,it:['phone']}]];
+const TR=[['Chronically Online','+40 starting aura.',{au:40}],['Touch Grass','+6 HP.',{mx:6}],['Locked In','+1 mog power, +1 defense.',{pw:1,df:1}],['Main Character Syndrome','Griddy crits +10%, +10% aura gains.',{gc:.1,am:1.1}]];
+function opts(a,f){const o=$('opts');o.innerHTML='';(a||[]).forEach((x,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+x[0];b.onclick=()=>{f(i);$('cmd').focus()};o.append(b)})}
+function start(){L.innerHTML='';CC.stage=1;$('st').textContent='CHARACTER CREATOR';p('=== CHARACTER CREATOR ===','r');p('Type your hero’s name, or tap Random.','d');const o=$('opts');o.innerHTML='';const b=document.createElement('button');b.textContent='Random name';b.onclick=()=>creator('random');o.append(b)}
+function creator(c){const s=CC.stage;if(s==1){CC.n=c=='random'?'':c.replace(/\b\w/g,x=>x.toUpperCase()).slice(0,24);p(CC.n?`Welcome, ${CC.n}.`:'The kingdom will name you.','g');CC.stage=2;p('Choose your BRAINROT CLASS (type 1-6):','r');CLS.forEach((x,i)=>p(`${i+1}. ${x[0]}: ${x[1]}`));opts(CLS,i=>creator(String(i+1)));return}
+const k=parseInt(c)-1,A=s==2?CLS:TR;if(!A[k])return p('Pick a number from the list.','d');
+if(s==2){CC.c=k;CC.stage=3;p(`Class: ${CLS[k][0]}.`,'g');p('Choose your VIBE (type 1-4):','r');TR.forEach((x,i)=>p(`${i+1}. ${x[0]}: ${x[1]}`));opts(TR,i=>creator(String(i+1)))}else{CC.t=k;CC.stage=0;$('opts').innerHTML='';begin()}}
+function give(i){Object.values(g.loc).forEach(a=>{const k=a.indexOf(i);if(k>-1)a.splice(k,1)});if(!has(i))g.inv.push(i)}
+function applyCC(){const C=CLS[CC.c][2],T=TR[CC.t][2];g.mx=30;g.pw=0;g.df=0;g.am=1;g.gc=0;g.mh=0;[C,T].forEach(o=>{g.mx+=o.mx||0;g.pw+=o.pw||0;g.df+=o.df||0;g.gc+=o.gc||0;g.mh+=o.mh||0;g.aura+=o.au||0;if(o.am)g.am*=o.am;(o.it||[]).forEach(give)});for(let i=0;i<(C.rnd||0);i++)give(R(Object.keys(IT)));g.hp=g.mx;g.cls=CLS[CC.c][0];g.name=(CC.n||R(['Sir','Lady','Lord','Ser'])+' '+R(['Rizzalot','Mewsalot','Skibidi','Gyattrick','Auraldo','Sigmund','Chadrick','Fanumiel']))+' the '+g.cls;p(`You are ${g.name}. Trait: ${TR[CC.t][0]}.`,'g')}
 const MVW={flex:'stare',stare:'rizz',rizz:'flex'};
-function POW(){return(has('sword')?4:0)+(has('bat')?3:0)+(has('plunger')?3:0)+(has('moai')?2:0)}
-function DEF(){return(has('shield')?2:0)+(has('hoodie')?1:0)}
+function POW(){return(g.pw||0)+(has('sword')?4:0)+(has('bat')?3:0)+(has('plunger')?3:0)+(has('moai')?2:0)}
+function DEF(){return(g.df||0)+(has('shield')?2:0)+(has('hoodie')?1:0)}
 function spawnLT(k){const e=LT[k];g.enemy={n:e[0],hp:e[1],atk:e[2],rw:e[3],lt:k};p(e[4],'b');p('MOG BATTLE! flex beats stare, stare beats rizz, rizz beats flex. griddy = risky crit, mew = heal.','b')}
 function mog(m){const e=g.enemy,em=R(['flex','rizz','stare']);let dm=0,pd=0;p(`You ${m}. ${e.n} ${em=='stare'?'stares':em=='flex'?'flexes':'rizzes'} back.`,'u');
-if(m=='mew'){fx('You mew intensely. Composure reloads.',0,6);pd=N(1,2)}
-else if(m=='griddy'){if(Math.random()<.55){dm=N(10,15)+POW();p('You GRIDDY. Time stops. CRITICAL MOG!','g')}else{pd=Math.max(1,N(2,e.atk)-DEF());p('You Griddy into a rake. Cringe.','b')}}
+if(m=='mew'){fx('You mew intensely. Composure reloads.',0,6+g.mh);pd=N(1,2)}
+else if(m=='griddy'){if(Math.random()<.55+g.gc){dm=N(10,15)+POW();p('You GRIDDY. Time stops. CRITICAL MOG!','g')}else{pd=Math.max(1,N(2,e.atk)-DEF());p('You Griddy into a rake. Cringe.','b')}}
 else if(MVW[m]==em){dm=N(5,9)+POW();p(R(['You mog them so hard their shadow leaves.','They crumble under your unbothered gaze.','The crowd chants your name wrong. Perfect.']),'g')}
 else if(MVW[em]==m){pd=Math.max(1,N(2,e.atk)-DEF());p(R(['They out-aura you. Brutal.','Your pose is exposed as mid.','Their drip is simply bigger.']),'b')}
 else p('A tie. You both stare into the void.','d');
@@ -64,15 +74,15 @@ function quests(){p(`MAIN: Shards ${g.sh}/3 (Moat, Swamp, Monastery). Then reach
 function questTalk(n){const w=g.Q[g.room];if(!w||g.qs[g.room]=='done')return 0;if(has(w)){g.inv.splice(g.inv.indexOf(w),1);g.qs[g.room]='done';g.qd++;p(`${n}: “THE ${IT[w][0].toUpperCase()}! You absolute unit!”`);fx(`Quest complete (${g.qd}/6)!`,N(45,90),8);return 1}g.qs[g.room]=1;p(`${n}: “${R(['Bring me','I would give anything for','My whole life needs'])} the ${IT[w][0]}. Find it, hero.”`,'g');p(`[QUEST] ${n} wants: ${IT[w][0]}.`,'g');return 1}
 const p=(t,c)=>{const d=document.createElement("div");d.className=c||"";d.textContent=t;L.append(d);L.scrollTop=L.scrollHeight};
 const rank=a=>a<50?"NPC":a<150?"Side Character":a<300?"Main Character":a<500?"Sigma":a<670?"Ohio Final Boss":"67 ASCENDED";
-const st=()=>{$("st").textContent=`HP ${g.hp}/30 · SHARDS ${g.sh}/3 · AURA ${g.aura}/670 · ${rank(g.aura)} · ${RM[g.room][0]}`};
-function fx(m,a,h){a=Math.max(a,-g.aura);let t=m;if(a)t+=` [${a>0?"+":""}${a} AURA]`;if(h)t+=` [${h>0?"+":""}${h} HP]`;g.aura+=a;g.hp=Math.min(30,g.hp+h);p(t,(a<0||h<0)?"b":a||h?"g":"d");st();if(g.hp<=0)die()}
+const st=()=>{$("st").textContent=`HP ${g.hp}/${g.mx} · SHARDS ${g.sh}/3 · AURA ${g.aura}/670 · ${rank(g.aura)} · ${g.cls} · ${RM[g.room][0]}`};
+function fx(m,a,h){if(a>0)a=Math.round(a*(g.am||1));a=Math.max(a,-g.aura);let t=m;if(a)t+=` [${a>0?"+":""}${a} AURA]`;if(h)t+=` [${h>0?"+":""}${h} HP]`;g.aura+=a;g.hp=Math.min(g.mx,g.hp+h);p(t,(a<0||h<0)?"b":a||h?"g":"d");st();if(g.hp<=0)die()}
 function die(){g.over=1;p(`☠ You got Ohio’d. Final aura: ${g.aura}. Rank: ${rank(g.aura)}. Type ‘new’ to run it back.`,"b")}
 function has(i){return g.inv.includes(i)}
 function find(list,w){w=w.toLowerCase();return list.find(i=>w.length>1&&IT[i][1].split(" ").some(k=>k.startsWith(w)||w.startsWith(k)))}
 function look(){const r=RM[g.room];p(r[0],"r");p(r[1]);p(R(AMB),"d");if(g.loc[g.room].length)p("On the ground: "+g.loc[g.room].map(i=>IT[i][0]).join(", ")+".","g");p("Exits: "+Object.keys(X[g.room]).map(d=>ND[d]).join(", ")+".","d");if(g.enemy)p(`⚔ ${g.enemy.n} is here! (${g.enemy.hp} HP)`,"b")}
-function start(){L.innerHTML="";const pl=Object.keys(RM).filter(k=>k!="throne");g={room:"gate",aura:0,hp:30,inv:[],loc:{},enemy:null,turn:0,fc:0,over:0,lt:{},sh:0,Q:{},qs:{},qd:0};Object.keys(RM).forEach(k=>g.loc[k]=[]);Object.keys(IT).forEach(i=>g.loc[R(pl)].push(i));const qi=Object.keys(IT).filter(i=>!['sword','shield','bat','plunger','hoodie','moai'].includes(i)).sort(()=>Math.random()-.5);pl.slice().sort(()=>Math.random()-.5).slice(0,6).forEach((r,k)=>g.Q[r]=qi[k]);
+function begin(){L.innerHTML="";const pl=Object.keys(RM).filter(k=>k!="throne");g={room:"gate",aura:0,hp:30,inv:[],loc:{},enemy:null,turn:0,fc:0,over:0,lt:{},sh:0,Q:{},qs:{},qd:0};Object.keys(RM).forEach(k=>g.loc[k]=[]);Object.keys(IT).forEach(i=>g.loc[R(pl)].push(i));const qi=Object.keys(IT).filter(i=>!['sword','shield','bat','plunger','hoodie','moai'].includes(i)).sort(()=>Math.random()-.5);pl.slice().sort(()=>Math.random()-.5).slice(0,6).forEach((r,k)=>g.Q[r]=qi[k]);
 g.name=R(["Sir","Lady","Lord","Ser"])+" "+R(["Rizzalot","Mewsalot","Skibidi","Gyattrick","Auraldo","Sigmund","Chadrick","Fanumiel"])+" the "+R(["Unbothered","Mid","Lowkey","Based","Aura-Lacking","Chronically Online"]);
-p("SIX-SEVEN: THE AURA CRUSADE OF OHIOSHIRE","r");p(R(["King Mogglesworth sneezes and declares","A raven in a trench coat informs you","A scroll falls from the sky, screaming","A peasant with a megaphone announces"])+`: ${g.name}, the Ohio Dragon stole the Crown of Sixty-Seven and drained the kingdom of aura. Mog the three Aura Lieutenants (Moat, Swamp, Monastery) for their SHARDS, open the Dungeon, farm 670 aura, and win the final MOG BATTLE. NPCs have quests too. Type ‘quests’ anytime. Bring snacks.`);p("Type ‘help’ for commands. Every run shuffles items, foes and fate.","d");look();st()}
+applyCC();p("SIX-SEVEN: THE AURA CRUSADE OF OHIOSHIRE","r");p(R(["King Mogglesworth sneezes and declares","A raven in a trench coat informs you","A scroll falls from the sky, screaming","A peasant with a megaphone announces"])+`: ${g.name}, the Ohio Dragon stole the Crown of Sixty-Seven and drained the kingdom of aura. Mog the three Aura Lieutenants (Moat, Swamp, Monastery) for their SHARDS, open the Dungeon, farm 670 aura, and win the final MOG BATTLE. NPCs have quests too. Type ‘quests’ anytime. Bring snacks.`);p("Type ‘help’ for commands. Every run shuffles items, foes and fate.","d");look();st()}
 function spawn(boss){const e=boss?["The Ohio Dragon",55,7,0]:R(EN);g.enemy={n:e[0],hp:e[1],atk:e[2],rw:e[3],boss};p(boss?"THE OHIO DRAGON lowers his sunglasses. ‘You’re cooked, chat.’":`⚔ A ${e[0]} challenges you to a MOG BATTLE! Use flex / rizz / stare / griddy / mew, or flee.`,"b")}
 function move(d){if(g.enemy)return p("You can’t just walk away! Fight it or flee.","b");const to=X[g.room][d];if(!to)return fx("You bonk into nothing. Embarrassing.",-3,0);if(to=="dungeon"&&g.sh<3)return fx(`A glowing door hums: ‘BRING 3 SHARDS OF SIXTY-SEVEN.’ You have ${g.sh}.`,-3,0);if(to=="throne"&&g.aura<670)return fx("The door rejects you: ‘AURA TOO LOW. COME BACK WHEN SIGMA.’",-5,0);g.room=to;g.fc=0;g.turn++;look();st();if(to=="throne")return spawn(1);if(LT[to]&&!g.lt[to])return spawnLT(to);const r=Math.random();if(r<.22)spawn();else if(r<.62){const e=R(EV);fx(...e)}}
 function atk(){if(!g.enemy)return fx("You shadowbox the air. Looks sick.",3,0);const e=g.enemy,d=N(3,7)+(has("sword")?4:0)+(has("bat")?3:0);e.hp-=d;p(R(["You hit "+e.n+" with a drip-heavy strike","You say ‘ratio’ and swing","You land a hit while maintaining eye contact"])+` for ${d}.`);
@@ -90,7 +100,7 @@ else if(EFF[i]){rm();fx(...EFF[i])}
 else p(IT[i][0]+" is already working by vibes.","d")}
 function farm(v){if(g.enemy)return p("Not mid-fight!","b");g.fc++;if(g.fc>3)return fx("This spot is aura-farmed out. You look desperate. Move on.",-6,0);const e=R(FV[v]||FARM);if(Math.random()<.1)return fx("CRITICAL AURA: the sky opens, a choir yells ‘SIX SEVEN’.",N(30,67),0);fx(...e)}
 function talk(){if(g.enemy)return p("The enemy has no time for chit-chat.","b");const n=RM[g.room][2];if(questTalk(n))return;p(`${n}: “${R(LINES)}”`);if(Math.random()<.45)fx("They respected your silence.",N(5,15),0)}
-function run(c){c=c.trim().toLowerCase();if(!c)return;p("> "+c,"u");const [v,...r]=c.split(/\s+/),a=r.join(" ").replace(/^(the|a|my)\s+/,"");
+function run(c){c=c.trim().toLowerCase();if(!c)return;p("> "+c,"u");if(CC.stage)return creator(c);const [v,...r]=c.split(/\s+/),a=r.join(" ").replace(/^(the|a|my)\s+/,"");
 if(["new","restart"].includes(v))return start();if(g.enemy&&["flex","rizz","stare","griddy","mew"].includes(v)){mog(v);return st()}if(g.over)return p("Game over. Type ‘new’.","d");
 const dirs={n:"n",north:"n",s:"s",south:"s",e:"e",east:"e",w:"w",west:"w"};
 if(dirs[v])move(dirs[v]);else if(v=="go"&&dirs[a])move(dirs[a]);
