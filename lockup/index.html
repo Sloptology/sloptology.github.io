@@ -29,6 +29,7 @@ body{background:var(--void);color:var(--ink);font-family:var(--font);display:fle
 #prompt b{font-weight:400;color:#8fb0e8}
 #prompt .bar{height:var(--u);background:#8fb0e8;margin-top:var(--u);width:0}
 #msg{left:calc(var(--u)*10);right:calc(var(--u)*10);bottom:calc(var(--u)*7);font-size:calc(var(--u)*11);text-align:center;line-height:1.05}
+#bcast{left:calc(var(--u)*8);right:calc(var(--u)*8);bottom:calc(var(--u)*70);font-size:calc(var(--u)*9);text-align:center;color:#d6c48b;font-style:italic}
 #cap{left:0;right:0;bottom:calc(var(--u)*58);font-size:calc(var(--u)*9);text-align:center;color:#a9a7c4}
 #overlay{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;gap:calc(var(--u)*5);padding:calc(var(--u)*10) calc(var(--u)*18);box-sizing:border-box;overflow-y:auto;font-size:calc(var(--u)*11);line-height:1.1;background:rgba(0,0,0,.94)}
 #overlay.clear{background:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.82) 60%)}
@@ -77,6 +78,7 @@ body.touch #pad{display:flex}
   <div id="dot" class="hud" hidden></div>
   <div id="notif" class="hud" hidden></div>
   <div id="prompt" class="hud" hidden><span></span><div class="bar"></div></div>
+  <div id="bcast" class="hud"></div>
   <div id="cap" class="hud" aria-live="polite"></div>
   <div id="msg" class="hud" aria-live="polite"></div>
   <div id="overlay"></div>
@@ -96,11 +98,11 @@ if(!window.THREE){overlay.innerHTML='<h3>The house would not load</h3><p>The 3D 
 
 /* ───────────────────────── storage ───────────────────────── */
 const store={get(){try{return JSON.parse(localStorage.getItem('lockup1'))||{}}catch(e){return{}}},set(o){try{localStorage.setItem('lockup1',JSON.stringify(o))}catch(e){}}};
-let save=Object.assign({night:1,clues:[],endings:[],sens:1,captions:true,mute:false,retro:false,bright:false},store.get());
+let save=Object.assign({night:1,clues:[],endings:[],sens:1,captions:true,mute:false,retro:false,bright:false,docs:[],key:false,unlocked:false,salt:false,inv:0},store.get());
 const persist=()=>store.set(save);
 
 /* ───────────────────────── audio ───────────────────────── */
-let AC=null,master,noiseBuf,hum,humGain,tvGain,windGain;
+let AC=null,master,noiseBuf,hum,humGain,tvGain,windGain,radioGain;
 function initAudio(){
   if(AC){if(AC.state==='suspended')AC.resume();return;}
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
@@ -110,7 +112,7 @@ function initAudio(){
   const loopNoise=(type,f,q,g)=>{const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const gn=AC.createGain();gn.gain.value=g;s.connect(fl).connect(gn).connect(master);s.start();return{gn,fl}};
   const w=loopNoise('lowpass',260,.6,.07);windGain=w.gn;
   const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.07;lg.gain.value=130;lfo.connect(lg).connect(w.fl.frequency);lfo.start();
-  tvGain=loopNoise('bandpass',2600,.5,0).gn;
+  tvGain=loopNoise('bandpass',2600,.5,0).gn;radioGain=loopNoise('bandpass',1700,.9,0).gn;
   humGain=AC.createGain();humGain.gain.value=0;humGain.connect(master);
   [[119.5,'sawtooth',.35],[240,'square',.08],[48,'sine',.8]].forEach(([f,t,v])=>{const o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();o.type=t;o.frequency.value=f;g.gain.value=v;lp.type='lowpass';lp.frequency.value=700;o.connect(lp).connect(g).connect(humGain);o.start()});
   const dr=AC.createGain();dr.gain.value=.018;dr.connect(master);hum=dr;
@@ -119,7 +121,7 @@ function initAudio(){
 function out(pan,muffle){let n=master;if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan||0));p.connect(n);n=p}if(muffle){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=muffle;f.connect(n);n=f}return n}
 function noise(t,dur,type,freq,q,vol,dest){const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(dest);s.start(t,Math.random());s.stop(t+dur+.02);return f}
 function tone(t,dur,type,f0,f1,vol,dest){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(dest);o.start(t);o.stop(t+dur+.02)}
-const CAPS={creak:'[a floorboard creaks]',upstairs:'[slow footsteps overhead]',knock:'[three knocks, muffled]',distant:'[footsteps in the hallway]',scrape:'[something scrapes outside]',tv:'[television static]',breath:'[breathing, very close]',ring:'[the telephone rings once]',window:'[a window slides]',click:'[a lock clicks open]',ladder:'[the attic ladder groans down]',chirp:'[the alarm panel chirps]',switch:'[a light switch snaps]',thud:'[a heavy thud upstairs]',handle:'[the door handle rattles]'};
+const CAPS={creak:'[a floorboard creaks]',upstairs:'[slow footsteps overhead]',knock:'[three knocks, muffled]',distant:'[footsteps in the hallway]',scrape:'[something scrapes outside]',tv:'[television static]',breath:'[breathing, very close]',ring:'[the telephone rings once]',window:'[a window slides]',click:'[a lock clicks open]',ladder:'[the attic ladder groans down]',chirp:'[the alarm panel chirps]',switch:'[a light switch snaps]',thud:'[a heavy thud upstairs]',handle:'[the door handle rattles]',scratch:'[something scratches at the glass]'};
 function sfx(name,pan,cap){
   if(cap&&save.captions&&CAPS[name])caption(CAPS[name]);
   if(!AC||save.mute)return;const t=AC.currentTime+.01,d=out(pan);
@@ -152,9 +154,22 @@ function sfx(name,pan,cap){
     case'buzz':[0,.34].forEach(k=>{tone(t+k,.24,'square',155,150,.11,d);noise(t+k,.22,'bandpass',300,2,.12,d)});break;
     case'engine':{const m=out(pan,420);tone(t,4.6,'sawtooth',48,92,.22,m);tone(t,4.6,'square',24,45,.14,m);noise(t,3.5,'lowpass',300,1,.2,m);break}
     case'slam':tone(t,.3,'sine',120,40,.6,d);noise(t,.18,'lowpass',600,1,.6,d);break;
+    case'scratch':for(let i=0;i<9;i++){const f=noise(t+i*.09,.12,'bandpass',2600+Math.random()*1800,5,.28,d)}break;
     case'menu':tone(t,.05,'square',520,520,.04,d);break;
   }
 }
+
+/* ───────── voices: formant babble for the radio, the TV and whatever is outside ───────── */
+function voice(pan,syl,pitch,muffle,vol){
+  if(!AC||save.mute)return;const t=AC.currentTime+.02,m=out(pan,muffle||2400);
+  const o=AC.createOscillator(),g=AC.createGain(),f1=AC.createBiquadFilter(),f2=AC.createBiquadFilter(),mix=AC.createGain();
+  o.type='sawtooth';f1.type=f2.type='bandpass';f1.Q.value=f2.Q.value=5;mix.gain.value=vol||.5;
+  o.connect(f1);o.connect(f2);f1.connect(g);f2.connect(g);g.connect(mix).connect(m);g.gain.setValueAtTime(0,t);
+  const A=[400,700,500,300,800],B=[1100,1800,1400,2300,900];let k=t;
+  for(let i=0;i<syl;i++){const d=.1+Math.random()*.13,p=pitch*(.85+Math.random()*.3);
+    o.frequency.setTargetAtTime(p,k,.03);f1.frequency.setTargetAtTime(A[i%5],k,.02);f2.frequency.setTargetAtTime(B[(i*3)%5],k,.02);
+    g.gain.setTargetAtTime(.5,k,.015);g.gain.setTargetAtTime(0,k+d*.8,.02);k+=d+.04+(i%4===3?.22:0)}
+  o.start(t);o.stop(k+.3)}
 
 /* ───────────────────────── renderer: PS1 look ───────────────────────── */
 let renderer;
@@ -215,9 +230,21 @@ function tex(name){
   else if(name==='keypad'){fill('#b8b4a2');fill('#1d2a1c',8,6,48,16);for(let y=0;y<4;y++)for(let x=0;x<3;x++)fill('#44464a',13+x*14,27+y*9,10,6)}
   else if(name==='note'){fill('#e6dfae');for(let y=12;y<56;y+=8)fill('#4b4a60',8,y,20+R()*28,2)}
   else if(name==='foot'){g.clearRect(0,0,64,64);g.fillStyle='#140f0a';g.beginPath();g.ellipse(32,22,15,20,0,0,7);g.fill();g.beginPath();g.ellipse(32,52,11,10,0,0,7);g.fill()}
+  else if(name==='cork'){fill('#8e6a40');for(let i=0;i<300;i++){g.fillStyle=R()<.5?'rgba(60,35,15,.45)':'rgba(190,150,100,.35)';g.fillRect(R()*64|0,R()*64|0,1+(R()*2|0),1+(R()*2|0))}}
+  else if(name==='map'){fill('#b8ab80');g.strokeStyle='#3a2f20';g.lineWidth=1;g.strokeRect(24,24,16,16);g.strokeRect(27,27,10,10);for(let a=0;a<14;a++){const x=32+Math.cos(a/14*6.283)*24,y=32+Math.sin(a/14*6.283)*24;g.strokeStyle=a===3?'#a02018':'#3a2f20';g.beginPath();g.moveTo(x-2,y-2);g.lineTo(x+2,y+2);g.moveTo(x+2,y-2);g.lineTo(x-2,y+2);g.stroke()}g.strokeStyle='#a02018';g.beginPath();g.arc(32,52,4,0,7);g.stroke();speck(120,.1)}
+  else if(name==='clip'){fill('#c9c4b0');fill('#222',6,6,52,7);for(let y=18;y<58;y+=4)fill('#3a3a3a',6+(y%8),y,18+R()*28,2);fill('#555',44,30,14,22)}
+  else if(name==='rules'){fill('#d8cf9a');fill('#a02018',6,6,52,5);for(let y=16;y<60;y+=5)fill('#2a2418',6,y,14+R()*38,2)}
   const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;
   return texCache[name]=t;
 }
+
+const tvC=document.createElement('canvas');tvC.width=64;tvC.height=48;const tvG=tvC.getContext('2d');tvG.fillStyle='#111';tvG.fillRect(0,0,64,48);
+const tvT=new THREE.CanvasTexture(tvC);tvT.magFilter=tvT.minFilter=THREE.NearestFilter;tvT.generateMipmaps=false;texCache.tvpic=tvT;
+/* hand-lettered signs, drawn once into small canvases */
+function label(text,col='#b02820',w=256,h=48){const k='lbl:'+text+col;if(texCache[k])return k;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  g.fillStyle=col;g.textBaseline='middle';g.textAlign='center';let fs=h*.8;g.font='bold '+fs+'px monospace';const mw=g.measureText(text).width;if(mw>w-8){fs*=(w-8)/mw;g.font='bold '+fs+'px monospace'}g.fillText(text,w/2,h/2+1);
+  const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;texCache[k]=t;return k}
 
 /* ───────────────────────── the house ───────────────────────── */
 const H=2.8;
@@ -228,7 +255,8 @@ const ROOMS={
   hall:{name:'Hallway',r:[0,5,16,7.5],floor:'wood',wall:'paper',cam:null,lamp:[4,2.5,6.25],lamp2:[12,2.5,6.25],col:[1.5,1.25,.9]},
   garage:{name:'Garage',r:[0,7.5,5,12.5],floor:'concrete',wall:'block',cam:[[6.9,4.7,5],[2,.3,10.5]],lamp:[2.5,2.6,9.8],col:[1.45,1.6,1.65]},
   foyer:{name:'Front entry',r:[5,7.5,11,12.5],floor:'wood',wall:'plaster',cam:[[8,4.6,3.8],[8,.4,10.7]],lamp:[10.4,2.5,8.4],col:[1.8,1.55,1.15]},
-  study:{name:'Study',r:[11,7.5,16,12.5],floor:'carpet',wall:'paperGreen',cam:[[9.2,4.7,5],[14,.3,10.5]],lamp:[11.7,1.8,11.8],col:[2.0,1.6,1.1]}
+  study:{name:'Study',r:[11,7.5,16,12.5],floor:'carpet',wall:'paperGreen',cam:[[9.2,4.7,5],[14,.3,10.5]],lamp:[11.7,1.8,11.8],col:[2.0,1.6,1.1]},
+  cellar:{name:'Cellar',r:[40,0,47,6],floor:'concrete',wall:'block',cam:null,lamp:[43.5,2.45,2.4],lamp2:[43.5,2.4,4.7],col:[1.5,1.3,.8]}
 };
 const DOORWAYS=[['kitchen',3,5],['living',8.75,5],['bedroom',13.2,5],['garage',2.5,7.5],['foyer',8,7.5],['study',13,7.5]];
 const obstacles=[];
@@ -297,6 +325,9 @@ doorUnit('back','kitchen','n',1.4,1.4,.6,'back door');
 doorUnit('front','foyer','s',8,8,11.9,'front door');
 doorUnit('side','garage','s',1.4,1.4,11.9,'garage side door');
 doorUnit('patio','living','n',7.2,7.2,.6,'patio door',true);
+[['back',1.4,.12],['front',8,12.38],['side',1.4,12.38],['patio',7.2,.12]].forEach(([id,x,z])=>{const o=items[id],r=o.room,base=o.show;o.salted=false;
+  const st=lift(plane(ROOMS[r].group,r,'white',1.1,.09,x,.014,z,0xf0f0f8,.2),r,'white',0xf0f0f8,.2,2);st.rotation.x=-Math.PI/2;
+  o.show=()=>{base();st.visible=!!o.salted}});
 windowUnit('kwN','kitchen','n',4.0,4.0,1.1,'kitchen window');
 windowUnit('kwW','kitchen','w',2.2,.65,2.2,'side kitchen window');
 windowUnit('bwN','bedroom','n',12.5,12.5,.65,'bedroom window');
@@ -344,7 +375,7 @@ const fridgeNote=lift(plane(ROOMS.kitchen.group,'kitchen','note',.26,.32,5.65,1.
 
 /* living room */
 solid('living','wood',6,2.0,6.55,3.2,.55,0x6a4c36);
-{const g=ROOMS.living.group;box(g,'living','white',.5,.72,.9,6.28,.92,2.6,0x25252a);const scr=plane(g,'living','static',.7,.52,6.55,.94,2.6,0xffffff,1);scr.rotation.y=Math.PI/2;const off=plane(g,'living','white',.7,.52,6.551,.94,2.6,0x0a100e,1);off.rotation.y=Math.PI/2;
+{const g=ROOMS.living.group;box(g,'living','white',.5,.72,.9,6.28,.92,2.6,0x25252a);const scr=plane(g,'living','tvpic',.7,.52,6.55,.94,2.6,0xffffff,1);scr.rotation.y=Math.PI/2;const off=plane(g,'living','white',.7,.52,6.551,.94,2.6,0x0a100e,1);off.rotation.y=Math.PI/2;
  const o=item('tv',{room:'living',pos:[7.0,2.6],kind:'tv',name:'television',screen:scr});o.show=()=>{scr.visible=!o.secure;off.visible=o.secure}}
 solid('living','fabric',8.9,1.7,9.7,3.5,.45,0x5c6a4c);box(ROOMS.living.group,'living','fabric',.24,.55,1.8,9.58,.7,2.6,0x4e5c40);[1.8,3.4].forEach(z=>box(ROOMS.living.group,'living','fabric',.8,.22,.22,9.3,.55,z,0x4e5c40));
 {const r=lift(plane(ROOMS.living.group,'living','carpet',1.9,2.2,7.9,.015,2.6,0xb89a80,0,1),'living','carpet',0xb89a80,0);r.rotation.x=-Math.PI/2}
@@ -365,9 +396,30 @@ solid('garage','wood',2.7,11.75,4.7,12.5,.85,0x8a6c48);
  const loose=new THREE.Group();g.add(loose);[[3.0,12.0,.4,0x8a9096],[3.55,11.95,-.7,0xb04838],[4.15,12.05,.2,0x8a9096]].forEach(([x,z,r,c])=>{const k=new THREE.Group();k.position.set(x,.89,z);k.rotation.y=r;box(k,'garage','white',.45,.05,.07,0,0,0,0x7a5a38);box(k,'garage','white',.14,.07,.22,.22,0,0,c,.25);loose.add(k)});
  const o=item('tools',{room:'garage',pos:[3.6,11.35],kind:'sharp',name:'garage tools'});o.show=()=>{loose.visible=!o.secure}}
 solid('garage','fabric',4.15,8.4,4.95,9.5,.7,0x8a6a44);box(ROOMS.garage.group,'garage','fabric',.6,.4,.6,4.55,.9,8.85,0x9a7a50);
-solid('garage','white',.9,9.2,2.3,11.0,.5,0x6a2c28,.28);box(ROOMS.garage.group,'garage','white',1.2,.45,.9,1.6,1.0,10.15,0x522422);box(ROOMS.garage.group,'garage','night',.96,.27,.93,1.6,1.05,10.15,0xffffff,.3);box(ROOMS.garage.group,'garage','night',1.23,.27,.68,1.6,1.05,10.15,0xffffff,.3);
-[1.15,2.05].forEach(x=>{box(ROOMS.garage.group,'garage','white',.24,.12,.03,x,.55,9.19,0xd8d0a0,.35);box(ROOMS.garage.group,'garage','white',.24,.1,.03,x,.55,11.01,0x901810,.4)});
-[[.9,9.5],[2.3,9.5],[.9,10.7],[2.3,10.7]].forEach(([x,z])=>box(ROOMS.garage.group,'garage','white',.16,.5,.45,x,.25,z,0x0e0e10));
+/* workshop floor: mower, toolbox, paint, tyres, ladder, hung tools */
+{const g=ROOMS.garage.group,B=(t,w,h,d,x,y,z,c,e)=>box(g,'garage',t,w,h,d,x,y,z,c,e||0);
+ lift(plane(g,'garage','white',1.5,2.0,1.6,.012,10.0,0x16161a,0),'garage','white',0x16161a,0,1).rotation.x=-Math.PI/2;
+ /* lawnmower */
+ obstacles.push([1.35,9.55,2.4,10.5]);B('white',.75,.28,.55,1.75,.34,10.0,0x2c6a38);B('white',.4,.1,.4,1.7,.52,10.0,0x1c1c20);[[-.3,-.22],[.3,-.22],[-.3,.22],[.3,.22]].forEach(([x,z])=>B('white',.16,.16,.06,1.75+x,.1,10.0+z*1.2,0x0e0e10));
+ const h=new THREE.Group();h.position.set(2.1,.5,10.0);h.rotation.z=-.7;g.add(h);box(h,'garage','white',.04,.9,.04,0,.45,.14,0x2a2a2e);box(h,'garage','white',.04,.9,.04,0,.45,-.14,0x2a2a2e);box(h,'garage','white',.04,.04,.34,0,.9,0,0x2a2a2e);
+ /* toolbox */
+ solid('garage','white',3.1,10.0,3.9,10.5,.5,0xa02820);B('white',.84,.05,.1,3.5,.54,10.25,0x2a2a2e);B('white',.1,.06,.54,3.12,.4,10.25,0xc8c0a0,.2);
+ B('white',.3,.04,.2,3.4,.52,10.1,0xb8b8b8,.3);B('white',.04,.04,.32,3.62,.54,10.3,0xc8a030,.3);
+ /* paint cans */
+ [[4.3,10.1,0],[4.62,10.15,0],[4.46,10.13,.28]].forEach(([x,z,y])=>{B('white',.26,.28,.26,x,.14+y,z,[0xc8c0a0,0x8a3830,0x486a88][(x*10|0)%3]);B('white',.2,.02,.2,x,.29+y,z,0x9a9a9a,.2)});
+ /* tyres */
+ [0,.22,.44].forEach((y,i)=>B('white',.8,.2,.8,4.45,.1+y,11.0+(i?.04:0),0x141416));obstacles.push([4.05,10.6,4.85,11.4]);
+ /* ladder leaning on the east wall */
+ const lad=new THREE.Group();lad.position.set(4.9,0,9.75);lad.rotation.z=.12;g.add(lad);[-.22,.22].forEach(z=>box(lad,'garage','wood',.05,2.2,.05,0,1.1,z,0xb89468));for(let i=0;i<7;i++)box(lad,'garage','wood',.05,.04,.44,0,.3+i*.3,0,0xb89468);
+ /* hung tools on the east wall */
+ {const G=onWall('garage','e',10.9);box(G,'garage','wood',1.1,.6,.03,0,1.55,.015,0x8a7050);
+  [[-.4,.14,.06,0x6a3c20],[-.15,.2,.04,0x8a9096],[.1,.12,.12,0x8a9096],[.34,.22,.05,0xb8a040]].forEach(([x,hh,w,c])=>box(G,'garage','white',w,hh,.04,x,1.55,.05,c,.1));
+  box(G,'garage','white',.4,.03,.04,-.15,1.7,.05,0x8a9096,.2)}
+ /* shelving with cans and boxes along the north wall */
+ solid('garage','wood',3.3,7.5,4.6,7.95,1.6,0x5a4430);[.6,1.0,1.4].forEach((y,i)=>[3.55,3.95,4.35].forEach((x,j)=>B('white',.28,.22,.3,x,y+.12,7.72,[0x9a8a60,0x3a5a7a,0x7a4a38][(i+j)%3])));
+ /* a bike, wheel-first against the shelves */
+ B('white',.04,.5,.5,5-.1,.28,8.1,0x181818);B('white',.04,.5,.5,5-.1,.28,8.6,0x181818);B('white',.04,.04,.6,5-.1,.5,8.35,0x8a2820)}
+
 
 /* foyer */
 solid('foyer','wood',10.4,9.2,11,10.3,.72,0x6a4832);
@@ -416,13 +468,76 @@ const car=new THREE.Group(),atticFace=new THREE.Group();
  [[-6,-1,1],[6.4,-2.5,1.25],[-7.5,5,.8]].forEach(([x,z,k])=>{b('wood',.35*k,2.4*k,.35*k,x,1.2*k,z,0x3a2c24);[[1.9,2.3],[1.4,3.1],[.8,3.8]].forEach(([w,y])=>b('carpet',w*k,.9*k,w*k,x,y*k,z,0x1c3428,0,.8))});
  for(let i=-9;i<=-2;i++)b('wood',.1,.7,.1,i*.8,.35,8.6,0x6a5a4a);
  b('white',.7,.7,.1,-7,7.2,-9,0xd8dcc0,1);
- car.position.set(X+2.6,0,4.2);g.add(car);const c=(t,w,h,d,x,y,z,col,e)=>box(car,'outside',t,w,h,d,x,y,z,col,e);
- c('white',1.5,.5,2.5,0,.55,0,0x6a2c28,.18);c('white',1.34,.48,1.3,0,1.03,.1,0x522422,.12);c('night',1.36,.28,1.12,0,1.08,.1,0xffffff,.3);c('night',1.12,.28,1.32,0,1.08,.1,0xffffff,.3);
- [[-.75,-.8],[.75,-.8],[-.75,.8],[.75,.8]].forEach(([x,z])=>c('white',.18,.5,.5,x,.28,z,0x0a0a0c));
- [-.48,.48].forEach(x=>{c('white',.28,.14,.04,x,.62,1.27,0xfff2c0,1);c('white',.26,.11,.04,x,.62,-1.27,0xd01810,1)});
+ car.position.set(X+2.6,0,4.2);g.add(car);
 }
 /* the note they left */
 const tableNote=plane(ROOMS.kitchen.group,'kitchen','note',.34,.44,2.85,.788,2.9,0xffffff,.5);lift(tableNote,'kitchen','note',0xffffff,.5);tableNote.rotation.set(-Math.PI/2,0,Math.PI/2+.15);
+
+/* ───────── the radio, the key, the cellar ───────── */
+{const g=ROOMS.kitchen.group;
+ box(g,'kitchen','wood',.38,.2,.14,4.9,1.03,.33,0x6a4a30);
+ box(g,'kitchen','white',.17,.13,.01,4.82,1.03,.405,0x241c14);
+ const dial=lift(plane(g,'kitchen','white',.09,.04,5.0,1.08,.413,0x402010,0),'kitchen','white',0x402010,0,1);
+ box(g,'kitchen','white',.012,.36,.012,5.03,1.27,.3,0x9a9a98).rotation.z=-.3;
+ const o=item('radio',{room:'kitchen',pos:[4.9,1.1],at:[4.9,1.03,.33],kind:'radio',name:'radio'});
+ o.show=()=>{dial.material=mat('kitchen','white',o.secure?0x402010:0xffa040,o.secure?0:1,1)}}
+
+const keyMesh=new THREE.Group();ROOMS.garage.group.add(keyMesh);
+box(keyMesh,'garage','white',.03,.12,.015,3.35,1.52,12.42,0xc8b060,.5);box(keyMesh,'garage','white',.09,.04,.015,3.35,1.6,12.42,0xc8b060,.5);box(keyMesh,'garage','white',.06,.05,.012,3.38,1.42,12.43,0xdcd0a0,.45);
+item('key',{room:'garage',pos:[3.35,11.9],at:[3.35,1.52,12.4],kind:'pickup',name:'Take the small iron key'});
+
+/* the cellar door, on the hallway wall */
+{const G=onWall('hall','n',4.45);
+ [-.52,.52].forEach(x=>box(G,'hall','wood',.09,2.26,.09,x,1.13,.045,0xb49a7c));box(G,'hall','wood',1.14,.1,.09,0,2.21,.045,0xb49a7c);
+ box(G,'hall','door',.95,2.12,.05,0,1.07,.05,0x7a6a58);
+ box(G,'hall','white',.16,.22,.03,.28,1.0,.095,0x3e3e40);
+ const lock=box(G,'hall','white',.1,.13,.05,.28,.82,.115,0xa88a40,.2);
+ const scr=new THREE.Group();G.add(scr);[[.0,-.2,.3],[.05,-.16,.2],[-.04,-.24,.15],[.09,-.1,.35],[.13,-.3,.1]].forEach(([x,y,r])=>{const b=lift(box(scr,'hall','white',.014,.3,.01,.2+x,.95+y*.5,.083,0x120c08,0),'hall','white',0x120c08,0,1);b.rotation.z=r});
+ lift(plane(G,'hall','note',.2,.2,-.2,1.6,.078,0xffffff,.4),'hall','note',0xffffff,.4,1);
+ const o=item('cellarDoor',{room:'hall',pos:[4.45,5.9],at:[4.45,1.1,5.0],kind:'cellar',name:'cellar door'});
+ o.show=()=>{lock.visible=!save.unlocked;scr.visible=night>=2}}
+
+/* the cellar: its own little room, away from the house plan */
+{const g=ROOMS.cellar.group,wx=lx=>43.5-lx;
+ /* stairs up to the hall */
+ for(let i=0;i<7;i++){const zc=2.05-i*.27;solid('cellar','wood',42.95,zc-.135,44.05,zc+.135,(i+1)*.3,0x8a6a48)}
+ solid('cellar','wood',42.95,0,44.05,.3,2.2,0x6a4e34);
+ plane(g,'cellar','white',1.0,.5,43.5,2.55,.03,0xfff0c0,1);
+ item('stairs',{room:'cellar',pos:[43.5,2.5],at:[43.5,1.5,1.6],kind:'stairs',name:'stairs'});
+ /* bulbs */
+ [[43.5,2.5,2.4],[43.5,2.45,4.7]].forEach(([x,y,z])=>{box(g,'cellar','white',.012,.3,.012,x,y+.28,z,0x222222,0);box(g,'cellar','white',.12,.15,.12,x,y,z,0xfff0b0,1)});
+ /* workbench */
+ solid('cellar','wood',45.9,1.5,46.9,4.5,.9,0x6a5038);
+ const saltMesh=new THREE.Group();g.add(saltMesh);box(saltMesh,'cellar','white',.16,.26,.16,46.3,1.03,2.2,0xe8e8f0,.25);box(saltMesh,'cellar','white',.17,.07,.17,46.3,1.18,2.2,0x3a3a3a,0);box(saltMesh,'cellar','white',.22,.12,.22,46.3,.96,3.0,0x2a2418,0);
+ box(g,'cellar','white',.3,.12,.2,46.35,.96,3.9,0x3a3a40,0);box(g,'cellar','white',.05,.03,.03,46.22,1.03,3.82,0xff4030,1);
+ item('salt',{room:'cellar',pos:[45.6,2.3],at:[46.3,1.05,2.2],kind:'salt',name:'salt',mesh:saltMesh});
+ /* the shelf of old radios */
+ solid('cellar','wood',40.1,.8,40.8,3.6,1.0,0x5a4430);
+ [1.1,1.7,2.3,2.9].forEach((z,i)=>{box(g,'cellar','wood',.3,.2,.22,40.45,1.1,z,[0x6a4a30,0x4a3a30,0x7a6040,0x3a3a3a][i],0);lift(plane(g,'cellar','white',.07,.03,40.61,1.13,z+.05,0xffa040,.7),'cellar','white',0xffa040,.7,1).rotation.y=Math.PI/2});
+ solid('cellar','wood',40.1,4.4,41.1,5.5,.8,0x7a6040);solid('cellar','wood',40.1,3.8,40.8,4.3,.5,0x6a5038);
+ /* the wall */
+ const W=onWall('cellar','s',43.5);
+ box(W,'cellar','cork',5.7,1.8,.04,0,1.85,.03,0xa89478,0,1);
+ [[-2.88,1.85,.07,1.9],[2.88,1.85,.07,1.9]].forEach(([x,y,w,h])=>box(W,'cellar','wood',w,h,.07,x,y,.04,0x4a3424));[[0,2.78],[0,.93]].forEach(([x,y])=>box(W,'cellar','wood',5.84,.07,.07,x,y,.04,0x4a3424));
+ const sheet=(lx,ly,w,h,t,tint,rot,z)=>{const m=lift(plane(W,'cellar',t,w,h,lx,ly,z,tint,.12),'cellar',t,tint,.12,1);m.rotation.z=rot;return m};
+ const pts=[];
+ const DECOR=[[-2.4,2.3,.3,.4,'clip',0x9a9a8a,.1],[-1.5,1.3,.4,.3,'note',0xdddd99,-.08],[-1.4,2.35,.35,.45,'photo',0xffffff,.15],[-.4,2.35,.4,.3,'paper',0xc8c0a0,-.05],[.7,2.3,.4,.5,'clip',0xb8b0a0,.06],[-.7,1.3,.35,.3,'photo',0xffffff,-.12],[.9,1.25,.35,.3,'note',0xcccc88,.1],[1.9,2.3,.4,.4,'photo',0xffffff,.18],[2.5,1.95,.3,.4,'clip',0xa8a898,-.1],[1.6,1.3,.4,.3,'paper',0xb0a888,.05],[2.55,1.3,.3,.35,'note',0xdddd99,.2],[-2.55,1.5,.3,.4,'photo',0xffffff,-.18]];
+ DECOR.forEach(([x,y,w,h,t,c,r],i)=>{sheet(x,y,w,h,t,c,r,.07+i*.003);pts.push([x,y+h*.4])});
+ const DOCS=[
+  ['wallMap',-2.05,1.85,.95,.72,'map','Read the hand-drawn map','THE PROPERTY','A hand-drawn map of the house and garden.\n\nThe house is a square in the middle. Around it, a ring of small X marks: the treeline, the gate, the bins, the fence, the kitchen window. Each is dated in tiny, careful numbers.\n\nThe nearest mark is circled in red, on the porch.\n\nUnder it:\n"It has learned the front door.\nIt does not want a key.\nIt wants to be INVITED."'],
+  ['wallPress',-.95,1.95,.62,.8,'clip','Read the clippings','HARLOW RIDGE GAZETTE','"THIRD DOG FOUND ALIVE ON PORCH\n\'Standing quite still,\' says owner. \'Staring at the house.\'"\n\n"LOCAL WOMAN HEARS HUSBAND CALL FROM YARD AT 3 A.M.\nHe was asleep beside her."\n\n"SHERIFF: NO SIGN OF A CRIME.\nResidents urged not to answer calls from outside after dark."\n\nEvery clipping has a red circle around the date. Every date is a Friday.'],
+  ['wallFamily',.05,1.75,.75,.6,'photo','Look at the photographs','THE MARROW FAMILY','Three photographs of the people who lived here before you: Ellis, Ruth and their little boy Tom. Written on the back: "Marrow, 1996."\n\nIn the second photo, Tom is missing.\nIn the third, a fourth figure stands at the edge of the frame. It is tall. Someone has scratched out its eyes, and then scratched out everybody else\'s too, in case.\n\nBeneath, in marker:\n"THE YOUNGEST ANSWERED."'],
+  ['wallRules',1.15,1.9,.9,.95,'rules','Read the rules','WHAT TO DO','"WHAT IT IS\nNot a man and not an animal. It wears what it has learned, and it learns by LISTENING: radio, television, telephone, a family calling across a yard.\n\nIt cannot cross a threshold it has not been invited over.\n\nTHE RULES\n1. NEVER ANSWER. Not a name, not a knock, not \'who is it?\'. Answering is an invitation.\n2. NEVER OPEN FOR A VOICE. Your own people have keys.\n3. SILENCE THE HOUSE. Radio off. Television off. Starve it of voices.\n4. SALT every threshold. A line across each door. It will not step over salt.\n5. Do not stare at it. It likes to be seen.\n\nThen go to bed and keep quiet until morning.\n— E.M."'],
+  ['wallLog',2.1,1.7,.55,.7,'note','Read the notes','ELLIS\'S NOTES','Dozens of cramped lines.\n\n"Mon. It was at the window. Tue. The dog. Wed. Ruth\'s voice, from the radio, saying she was cold. She was upstairs asleep. I turned it off. She said it was only the news."\n\n"I stopped answering. It got louder. Then it got patient."\n\n"If you are reading this you bought the house. I am sorry. I should have told you. The salt is on the bench. Use all of it."']
+ ];
+ DOCS.forEach(([id,lx,ly,w,h,t,name,title,text],i)=>{sheet(lx,ly,w,h,t,0xffffff,.02*(i%2?1:-1),.075+i*.004);pts.push([lx,ly+h*.4]);
+  item(id,{room:'cellar',pos:[wx(lx),4.9],at:[wx(lx),ly,5.95],kind:'doc',name,title,text})});
+ /* signs and string */
+ const sign=(txt,lx,ly,w,h,col)=>{const k=label(txt,col,Math.round(w/h*40),40);return lift(plane(W,'cellar',k,w,h,lx,ly,.13,0xffffff,.5),'cellar',k,0xffffff,.5,2)};
+ sign('IT WEARS VOICES',0,2.66,2.7,.36,'#c02a20');sign('WHERE IT STOOD',-2.05,1.36,1.15,.2,'#7a1812');sign('EVERY DOG',-.95,1.48,.7,.18,'#7a1812');sign('THE YOUNGEST ANSWERED',.05,1.33,1.7,.2,'#7a1812');sign('DO THIS',1.15,1.38,.8,.2,'#c02a20');sign('TAPE 14',2.1,1.28,.6,.18,'#7a1812');
+ for(let i=0;i<pts.length;i++)[(i*7+3)%pts.length,(i+1)%pts.length].forEach(j=>{if(j===i)return;const[a,b]=[pts[i],pts[j]],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);const s=lift(box(W,'cellar','white',len,.014,.01,(a[0]+b[0])/2,(a[1]+b[1])/2,.11,0xb02820,.55),'cellar','white',0xb02820,.55,2);s.rotation.z=Math.atan2(dy,dx)});
+ pts.forEach(([x,y],i)=>lift(box(W,'cellar','white',.035,.035,.03,x,y+.06,.1,i%2?0xe8c040:0xb02820,.6),'cellar','white',i%2?0xe8c040:0xb02820,.6,3));
+ item('tape',{room:'cellar',pos:[45.6,3.9],at:[46.35,.98,3.9],kind:'doc',name:'Play the tape',title:'TAPE 14',text:'A reel-to-reel hisses. A tired man, very close to the microphone:\n\n"Ruth is humming in the kitchen. Ruth is in the bedroom, asleep. The humming comes from the radio, from the garden, from the dark under the stairs.\n\nIt does not hurt you. It does not need to. It only needs somebody to say yes.\n\nIf you are listening to this tape, don\'t say yes. Salt the doors. Turn off the voices.\n\nIt will stand outside all night, saying the people you love. Let it."\n\nThe tape runs on. Under the hiss, someone says your name.'})}
 
 /* Walls have no thickness, so a face resting against one would flicker through to the room behind.
    Those faces can never be seen from their own room: remove them. */
@@ -436,8 +551,8 @@ for(const id in ROOMS){const[x0,z0,x1,z1]=ROOMS[id].r;
       if(!against)for(let k=gr.start;k<gr.start+gr.count;k++)keep.push(idx[k])}
     if(keep.length<idx.length){g.setIndex(keep);g.clearGroups()}})}
 /* rooms on the same side of the hall have no opening between them, so they are never drawn together */
-const ROW={kitchen:'n',living:'n',bedroom:'n',garage:'s',foyer:'s',study:'s',hall:'h'};
-const canSee=(from,id)=>from===id||ROW[from]==='h'||ROW[id]!==ROW[from];
+const ROW={kitchen:'n',living:'n',bedroom:'n',garage:'s',foyer:'s',study:'s',hall:'h',cellar:'c'};
+const canSee=(from,id)=>from===id||ROW[from]!=='c'&&ROW[id]!=='c'&&(ROW[from]==='h'||ROW[id]!==ROW[from]);
 /* other rooms are only ever seen through a doorway, so sit them slightly back in depth:
    where two surfaces meet, the one in your own room always wins */
 function setDepth(){for(const id in ROOMS){const back=id!==player.room;for(const k in ROOMS[id].mats){const m=ROOMS[id].mats[k],o=m.userData.off;m.polygonOffsetFactor=-2*o+(back?6:0);m.polygonOffsetUnits=-4*o+(back?3000:0)}}}
@@ -472,6 +587,61 @@ function seen(x,z){
   return true}
 function unwatched(room,pt){if(player.room===room)return false;if(pt&&seen(pt[0],pt[1]))return false;return!DOORWAYS.some(([r,x,z])=>r===room&&seen(x,z))}
 
+/* the kitchen radio, played on triangle waves, and the television picture */
+let tuneT=0,tuneI=0;const SCALE=[220,261.6,329.6,392,329.6,261.6,246.9,293.7,349.2,440];
+function radioTune(on,d,dt){
+  if(!AC||save.mute||!on)return;tuneT-=dt;if(tuneT>0)return;tuneT=.5+(night>=4?.2*Math.random():0);
+  const vol=Math.max(0,.05*(1-d/12));if(vol<.004)return;let f=SCALE[tuneI++%SCALE.length];
+  if(night>=3&&Math.random()<.04*night)f*=1.06;
+  tone(AC.currentTime+.01,.45,'triangle',f,f*(night>=4&&Math.random()<.25?.94:1),vol,out((4.9-player.x)/7,1900))}
+let tvAcc=0;
+function tvPic(on,dt){
+  if(!on)return;tvAcc+=dt;if(tvAcc<.12)return;tvAcc=0;const g=tvG;
+  g.fillStyle=['#203050','#2a2c50','#301c28','#102830','#1a1a1a'][night-1];g.fillRect(0,0,64,48);
+  g.fillStyle='#0e0e18';g.fillRect(0,34,64,14);g.fillStyle='#16161f';g.fillRect(20,24,24,14);
+  g.fillStyle=night>=4?'#d8d8e0':'#c9967a';g.beginPath();g.arc(32,17,7,0,7);g.fill();
+  g.fillStyle='#000';const eh=night>=4?4:2;g.fillRect(28,15,2,eh);g.fillRect(34,15,2,eh);if(night>=4)g.fillRect(29+(Math.sin(time*.7)*2|0),21,6,1);
+  g.fillStyle='#a02018';g.fillRect(0,40,64,5);g.fillStyle='#e8e0c0';for(let i=0;i<5;i++)g.fillRect((i*14-time*9%14+64)%64,42,9,1);
+  for(let i=0;i<34;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*.4})`;g.fillRect(Math.random()*64|0,Math.random()*48|0,2,1)}
+  tvT.needsUpdate=true}
+const BC={radio:[null,
+ ["…clear and cold tonight on Harlow Ridge, winds light. Folks out past the treeline, keep your pets in.","The sheriff reminds listeners: if you hear someone calling from the yard after dark, don't answer. Phone us instead.","Coming up on Night Owl Radio: a request for Mrs. Dunne, from nobody she can remember."],
+ ["…a third dog this month, found alive on a porch, facing the house. The sheriff says no crime has been committed.","Callers report hearing family members calling from outside after dark. Family members who were indoors at the time.","This next one goes out to whoever's listening. Please open the door. Please."],
+ ["Old settlers on the Ridge had a name for it: the Walker. It wears whatever voice it has heard.","*Sweetheart? Can you hear me? It's Mum. I'm just outside.","They say it learns by listening. Radios. Telephones. A family calling across a yard.","We are asked not to say what it cannot come in without. We can't say it twice."],
+ ["…a line… across every door. (static) It will not step over salt. Not once.","*Turn me off, love. You're giving it all my words.","…the family who lived there before… (static) …the youngest answered…","The Walker does not break in. The Walker waits to be asked."],
+ ["*Sweetheart? It's Mum. We're home. Open the door.","*Dad here. Car's fine. Open up, kiddo.","*It's me. It's you. Open the door. You know the code.","Nothing outside can come in unless it is asked. That is all anyone ever knew."]],
+ tv:[null,
+ ["…and in local news, a quiet night on the Ridge, with low cloud and light frost.","…reports of dogs behaving strangely along Mill Road. Vets suggest the cold.","…and now, our late film: The Long Porch."],
+ ["…the old Marrow house on Harlow Ridge has new owners. The sheriff declined to comment.","Viewers are reminded: if a voice calls from outside, it is not necessarily a person.","…and the weather: clear, with a person-shaped patch of frost on the porch."],
+ ["*We can see you at the window, dear. Come and sit with us.","…tonight's guest says it knocks three times, never four. Four is when it is inside.","If you are watching this alone, please say nothing to the television."],
+ ["We are not broadcasting. We are only repeating what you say aloud to this room.","*Good evening. I'm so glad you answered. Thank you for answering.","…lock the doors if you like. A lock is only wood. It is you who lets it in."],
+ ["*Come to the door, love. Come and say hello.","*Just say yes. That's all. Just yes.","Goodnight. Do not answer anyone tonight. Goodnight."]]};
+function bcTick(dt){
+  if((G.bcShow-=dt)<=0)$('#bcast').textContent='';
+  if((G.bcT-=dt)>0)return;
+  const on=[];if(!items.radio.secure)on.push('radio');if(!items.tv.secure)on.push('tv');
+  if(!on.length){G.bcT=4;return}
+  const s=on[G.bcN++%on.length],L=BC[s][night],raw=L[G.bi[s]++%L.length],mim=raw[0]==='*',line=mim?raw.slice(1):raw;
+  const src=s==='radio'?[4.9,.33]:[6.55,2.6],d=Math.hypot(player.x-src[0],player.z-src[1]);
+  G.bcT=10+Math.random()*7;if(d>11)return;
+  voice(Math.max(-.9,Math.min(.9,(src[0]-player.x)/5)),Math.min(14,Math.round(line.length/4)),mim?(s==='tv'?125:205):(s==='tv'?170:115),1700,Math.max(.15,.55*(1-d/12)));
+  if(save.captions){$('#bcast').textContent=(s==='radio'?'RADIO: ':'TV: ')+'“'+line+'”';G.bcShow=7}
+  if(mim)postU.glitch.value=.35}
+/* what stands outside, and what it borrows */
+const MIMIC={
+ yard:{who:'a voice',line:'…are you awake…?',syl:5,pitch:130},
+ mumDoor:{who:'Mum',from:'Mum',line:'Sweetheart, open the door. We got in early.',syl:12,pitch:215,text:"We got an earlier lift. We're on the porch with our hands full. Open the front door? x",yes:"Coming!",no:"Mum, you're at Gran's."},
+ dadWindow:{who:'Dad',from:'Dad',line:'Hey, kiddo. Come let me in.',syl:8,pitch:120,text:"Lift dropped us at the gate. I'm at the front door. Come let me in, kiddo?",yes:"Be right there.",no:"Who is this?"},
+ self:{who:'your own voice',from:'Unknown',line:"It's me. Let me in. It's cold.",syl:8,pitch:165,text:"it's you. it's me. open the front door. you know the code",yes:"Fine. Come in.",no:"No."}};
+function inviteHim(){
+  save.inv=(save.inv||0)+1;persist();
+  later(6,()=>{const o=items.front;if(o.salted){sfx('scrape',0,true);say('Something stops at the front door. A long, low, offended silence.',5);return}
+    o.secure=false;o.ajar=true;o.show();sfx('click',-.3,true);postU.glitch.value=.8;if(items.alarm.secure)tripAlarm(o);G.flash='Lock all doors';renderList();say('The front door unlocks itself. Cold air.',4)})}
+const DOORS=['front','back','side','patio'];
+const banished=()=>night===5&&save.salt&&DOORS.every(i=>items[i].salted)&&items.radio.secure&&items.tv.secure&&!(save.inv>0);
+function descend(){player.x=43.5;player.z=3.0;player.a=0;player.pitch=-.1;setPlayerRoom('cellar');sfx('creak');say('Dry, cold air. A bulb swings overhead. Turn around: the wall is on the far side.',5)}
+function ascend(){player.x=4.45;player.z=6.1;player.a=0;player.pitch=0;setPlayerRoom('hall');sfx('creak')}
+
 /* ───────────────────────── game data ───────────────────────── */
 const WIN=['kwN','kwW','bwN','bwE','lw','fw','swS','swE'],LIGHTS=['lKitchen','lLiving','lHall','lGarage','lFoyer','lStudy'];
 const TASKS=[
@@ -487,17 +657,19 @@ const TASKS=[
   {n:4,label:'Attic ladder up',ids:['attic']},
   {n:5,label:'Draw curtains',ids:['lw','fw','bwN'],curtain:true},
   {n:5,label:'Check under bed',ids:['under']},
+  {n:3,label:'Radio off',ids:['radio']},
+  {n:3,label:'Salt the doors',ids:[],salt:true},
   {n:1,label:'Arm the alarm',ids:['alarm']}
 ];
 item('under',{room:'bedroom',pos:[13.1,1.45],kind:'under',name:'under the bed'});
 item('bed',{room:'bedroom',pos:[14.3,2.65],kind:'bed',name:'bed'});
 
 const NIGHTS=[null,
- {day:'MONDAY',intro:'Gran has had a fall. Mum and Dad are sleeping at hers this week.\nAt night, the house is yours.\n\nDo the rounds. Then bed.',new:'Doors, windows, alarm.',out:['You sleep straight through.','The house ticks as it cools.']},
- {day:'TUESDAY',intro:'Mum and Dad were home this morning and left again after dinner.\n\nThe knife drawer was open this morning.',new:'NEW: Put away knives and scissors. Switch off the lights.',out:['3:12 AM.','Something wakes you. You listen for a long time.','Nothing.']},
- {day:'WEDNESDAY',intro:'Mud on the kitchen floor. You mopped it before breakfast and decided it was yours.\n\nThe patio latch has been slipping.',new:'NEW: Check the patio and garage doors. Lock the tools away.',out:['3:12 AM.','The stair in your dream creaks.','This house has no stairs.']},
- {day:'THURSDAY',intro:'Mrs. Dunne next door says you waved to her at three in the morning.\n\nFrom upstairs.\n\nYou do not have an upstairs. Only the attic.',new:'NEW: Switch off the television. Close the attic ladder.',out:['3:12 AM.','Someone sits down on the edge of the bed.','You keep your eyes shut until the weight is gone.']},
- {day:'FRIDAY',intro:'Aunt Jo takes over at Gran\'s tomorrow. This is the last night you\'re on your own.\n\nOne more night. Do it properly.\nEvery door. Every window.\nEvery place a person could be.',new:'NEW: Draw the curtains. Look under the bed.',out:[]}
+ {day:'MONDAY',intro:'Gran has had a fall. Mum and Dad are sleeping at hers this week.\nAt night, the house is yours.\n\nDo the rounds. Then bed.',new:'Doors, windows, alarm. The radio and television are on for company. Leave them, or don\'t.',out:['You sleep straight through.','The house ticks as it cools.']},
+ {day:'TUESDAY',intro:'Mum and Dad were home this morning and left again after dinner.\n\nThe knife drawer was open this morning. Mrs. Dunne\'s dog sat on the porch all day, staring at the house.',new:'NEW: Put away knives and scissors. Switch off the lights.',out:['3:12 AM.','Something wakes you. You listen for a long time.','Nothing.']},
+ {day:'WEDNESDAY',intro:'Mud on the kitchen floor. You mopped it before breakfast and decided it was yours.\n\nThe patio latch has been slipping.\n\nThe cellar door has fresh scratches around the keyhole. You have never had a key to the cellar.\n\nSomething small hangs on the garage pegboard that was not there yesterday.',new:'NEW: Patio and garage. Tools away. Radio off. (Optional: the cellar.)',out:['3:12 AM.','The stair in your dream creaks.','This house has no stairs.']},
+ {day:'THURSDAY',intro:'Mrs. Dunne next door says you waved to her at three in the morning.\n\nFrom upstairs.\n\nYou do not have an upstairs. Only the attic.\n\nThe radio was playing when you woke. It was not on when you went to bed.',new:'NEW: Switch off the television. Close the attic ladder.',out:['3:12 AM.','Someone sits down on the edge of the bed.','You keep your eyes shut until the weight is gone.']},
+ {day:'FRIDAY',intro:'Aunt Jo takes over at Gran\'s tomorrow. This is the last night you\'re on your own.\n\nOne more night. Do it properly.\nEvery door. Every window.\nEvery place a person could be.\n\nTonight it will use every voice it has.',new:'NEW: Draw the curtains. Look under the bed.',out:[]}
 ];
 /* texts: at = checklist items secured, wait = earliest second of the night */
 const NIGHT_TEXTS=[null,
@@ -506,9 +678,11 @@ const NIGHT_TEXTS=[null,
   {at:10,from:'Unknown',text:'you missed one',opts:[["Who is this?"],["Wrong number."]]}],
  [{at:1,wait:6,from:'Mum',text:'Gran is comfy. Everything ok there? x',opts:[["Yes. Quiet.",'Mum','Quiet is good. Night soon x'],["Heard some creaks.",'Mum','Old house. Check it all anyway x']]},
   {at:7,from:'Unknown',text:'the kitchen window sticks. you have to push it twice.',opts:[["Who is this?",'Unknown','someone who knows how it sticks'],["Stop texting me."]]},
+  {at:11,from:'Unknown',text:'the radio is good company. so many voices to borrow'},
   {at:15,from:'Unknown',text:'why turn the lights off? i can still see'}],
  [{at:2,wait:6,from:'Dad',text:"You ok? Mrs Dunne says something was at the bins. Probably a fox.",opts:[["I'm ok.",'Dad','Good. Text if that changes.'],["Someone's been texting me.",'Dad','Don\'t reply to them. Send it to me. Doors locked, alarm on. We\'re ringing the police.']]},
   {at:7,from:'Unknown',text:'it wasn\'t a fox'},
+  {at:10,from:'Unknown',text:'there is a key in your garage. take it. go downstairs. read the wall. ellis was so proud of that wall'},
   {at:14,from:'Unknown',text:'you check the back door twice. i like that you\'re careful. careful people keep things in',opts:[["Leave me alone.",'Unknown','you locked the door. which side do you think i\'m on?'],["I'm calling the police.",'Unknown','tell them to wipe their feet']]},
   {at:20,from:'Mum',text:"Police are going to drive past. Stay inside, keep it locked. Are you safe? x",opts:[["Yes. I'm safe.",'Mum','Ring me the second anything changes x'],["I don't know.",'Mum','Dad is calling you. Pick up.']]}],
  [{at:1,wait:6,from:'Mum',text:'Police found nothing last night. Please tell me you are ok x',opts:[["I'm ok.",'Mum','Good. We love you x'],["I barely slept.",'Mum','Only two more nights. Neighbour has a spare key if you need her x']]},
@@ -533,9 +707,9 @@ const slippers=new THREE.Group();ROOMS.kitchen.group.add(slippers);[.42,.62].for
 let mode='title',night=1,G=null,time=0,busy=null,curTarget=null,listOpen=true,timers=[];
 const later=(s,fn)=>timers.push({t:s,fn});
 const rnd=a=>a[Math.random()*a.length|0];
-const activeTasks=()=>TASKS.filter(t=>t.n<=night);
+const activeTasks=()=>TASKS.filter(t=>t.n<=night&&(!t.salt||save.salt));
 const itemDone=(id,t)=>t.curtain?items[id].drawn:items[id].secure;
-const taskDone=t=>t.ids.every(i=>itemDone(i,t));
+const taskDone=t=>t.salt||t.ids.every(i=>itemDone(i,t));
 const needs=id=>activeTasks().some(t=>!t.curtain&&t.ids.includes(id));
 const needsCurtain=id=>activeTasks().some(t=>t.curtain&&t.ids.includes(id));
 const allDone=()=>activeTasks().every(taskDone);
@@ -543,8 +717,9 @@ const entriesOpen=()=>activeTasks().flatMap(t=>t.curtain?[]:t.ids).filter(i=>ite
 
 function renderList(flash){
   const el=$('#list');el.hidden=!(listOpen&&mode==='play');if(!G)return;
-  const ts=activeTasks(),left=ts.filter(t=>!taskDone(t)).length;
-  el.innerHTML=`<h2><span>NIGHT ${night}</span><span>${ts.length-left}/${ts.length}</span></h2><ul>`+ts.map(t=>{const d=taskDone(t),c=t.ids.filter(i=>itemDone(i,t)).length;return`<li class="${d?'done':''} ${G.flash===t.label&&!d?'undone':''}"><i>${d?'☑':'☐'}</i><span>${t.label}</span>${t.ids.length>1?`<span>${c}/${t.ids.length}</span>`:''}</li>`}).join('')+'</ul>';
+  const all=activeTasks(),ts=all.filter(t=>!t.salt),left=ts.filter(t=>!taskDone(t)).length;
+  const row=t=>{const ids=t.salt?DOORS:t.ids,ok=i=>t.salt?items[i].salted:itemDone(i,t),c=ids.filter(ok).length,d=c===ids.length;return`<li class="${d?'done':''} ${G.flash===t.label&&!d?'undone':''}"><i>${d?'☑':'☐'}</i><span>${t.label}</span>${ids.length>1?`<span>${c}/${ids.length}</span>`:''}</li>`};
+  el.innerHTML=`<h2><span>NIGHT ${night}</span><span>${ts.length-left}/${ts.length}</span></h2><ul>`+all.map(row).join('')+'</ul>';
 }
 let msgT=0,capT=0;
 function say(s,dur=3.6){$('#msg').textContent=s;msgT=dur}
@@ -554,10 +729,10 @@ function startNight(n){
   night=n;timers=[];busy=null;
   for(const id in items){const o=items[id];o.secure=true;if('drawn'in o)o.drawn=false;if('ajar'in o)o.ajar=false;if(o.figure)o.figure.visible=false}
   activeTasks().forEach(t=>{if(!t.curtain)t.ids.forEach(i=>items[i].secure=false)});
-  items.lBed.secure=false;items.alarm.secure=false;items.attic.eyes.visible=false;
+  items.lBed.secure=false;items.alarm.secure=false;items.attic.eyes.visible=false;items.radio.secure=false;items.tv.secure=false;DOORS.forEach(i=>items[i].salted=false);keyMesh.visible=n>=3&&!save.key;items.salt.mesh.visible=!save.salt;
   if(n<2)LIGHTS.forEach(i=>items[i].secure=false);
   for(const id in items)items[id].show();
-  G={thread:[],texts:NIGHT_TEXTS[n].map(m=>({...m})),unread:0,reply:null,textGap:0,notifT:0,secured:0,since:0,quiet:25+Math.random()*15,queue:[],finale:false,armedOnce:false,t:0,logSeen:false,flash:'',figureAt:null};
+  G={thread:[],texts:NIGHT_TEXTS[n].map(m=>({...m})),unread:0,reply:null,textGap:0,notifT:0,secured:0,since:0,quiet:25+Math.random()*15,queue:[],finale:false,armedOnce:false,t:0,logSeen:false,flash:'',figureAt:null,bcT:5,bcN:0,bi:{radio:0,tv:0},bcShow:0};
   chairs[0].position.set(2.45,0,2.3);chairs[0].rotation.y=0;chairs[1].position.set(3.05,0,3.62);
   mug[1].visible=n===5;lump.visible=false;bedKnife.visible=false;prints.visible=printsHall.visible=false;
   photoStand.rotation.z=0;photoStand.position.y=.94;photoStand.scale.set(1,1,1);
@@ -565,11 +740,11 @@ function startNight(n){
   if(n===3){prints.visible=true;prints.children.forEach((p,i)=>p.visible=i<3)}
   /* disturbances: kind of change, released as the player secures things */
   const shuffle=a=>a.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(v=>v[1]);
-  const plan={1:[['noise','creak',4],['noise','scrape',9]],
-    2:[['noise','creak',3],['undo',rnd([WIN.slice(0,2),WIN.slice(4)]),6],['env','chair',9],['noise','distant',12]],
-    3:[['env','photo',3],['undo',WIN,5],['env','figure',8],['undo',LIGHTS,11],['noise','upstairs',13],['env','knock',16]],
-    4:[['noise','upstairs',2],['undo',['tv'],5],['env','prints',7],['env','knock',10],['undo',['attic'],13],['undo',LIGHTS,16],['env','figure',19],['env','ring',21]],
-    5:[['env','chair',2],['undo',['back','front','side'],5],['env','photo',7],['undo',['tv'],9],['env','knife',12],['undo',LIGHTS,14],['env','figure',16],['undo',WIN,19],['env','lump',21],['env','handle',24]]};
+  const plan={1:[['noise','creak',4],['mimic','yard',7],['noise','scrape',9]],
+    2:[['noise','creak',3],['scratch','',2],['undo',rnd([WIN.slice(0,2),WIN.slice(4)]),6],['env','chair',9],['mimic','yard',10],['noise','distant',12]],
+    3:[['env','photo',3],['undo',WIN,5],['env','figure',8],['mimic','mumDoor',9],['undo',LIGHTS,11],['noise','upstairs',13],['env','knock',16]],
+    4:[['noise','upstairs',2],['undo',['tv'],5],['undo',['radio'],6],['mimic','dadWindow',8],['env','prints',7],['env','knock',10],['undo',['attic'],13],['undo',LIGHTS,16],['env','figure',19],['env','ring',21]],
+    5:[['env','chair',2],['undo',['back','front','side'],5],['env','photo',7],['undo',['tv'],9],['undo',['radio'],10],['mimic','self',11],['env','knife',12],['undo',LIGHTS,14],['env','figure',16],['undo',WIN,19],['env','lump',21],['mimic','mumDoor',22],['env','handle',24]]};
   G.queue=plan[n].map(([k,a,at])=>({k,a,at}));
   player.x=9.2;player.z=6.3;player.a=-Math.PI/2;player.pitch=0;player.crouch=0;setPlayerRoom('hall');
   $('#msg').textContent='';$('#cap').textContent='';
@@ -579,10 +754,16 @@ function startNight(n){
 function disturb(e){
   const away=unwatched;
   if(e.k==='noise'){sfx(e.a,Math.random()*1.6-.8,true);return true}
+  if(e.k==='scratch'){sfx('scratch',Math.random()*1.4-.7,true);return true}
+  if(e.k==='mimic'){const L=MIMIC[e.a];
+    if(items.radio.secure&&items.tv.secure&&night>=3){sfx('knock',.3,true);say('Something stands outside with its mouth open. Nothing comes out. The house has no voices left to borrow.',5.5);return true}
+    voice(Math.random()*1.2-.6,L.syl,L.pitch,1800,.9);if(save.captions){caption(`[${L.who}, outside: "${L.line}"]`);capT=5}postU.glitch.value=.5;
+    if(L.text&&night>=3)later(6,()=>receive({from:L.from,text:L.text,opts:[[L.yes,'Unknown','thank you. all you had to do was say it.',1],[L.no,'Unknown','you were so much easier on monday']]}));
+    return true}
   if(e.k==='undo'){
-    const c=e.a.filter(i=>needs(i)&&items[i].secure&&away(items[i].room,items[i].pos));if(!c.length)return false;
+    const c=e.a.filter(i=>needs(i)&&items[i].secure&&!items[i].salted&&away(items[i].room,items[i].pos));if(!c.length)return false;
     const id=rnd(c),o=items[id];o.secure=false;if('ajar'in o)o.ajar=true;o.show();
-    const snd={window:'window',door:'click',light:'switch',tv:'tv',attic:'ladder'}[o.kind];
+    const snd={window:'window',door:'click',light:'switch',tv:'tv',radio:'switch',attic:'ladder'}[o.kind];
     sfx(o.ajar&&o.kind==='door'?'handle':snd,panFor(o),true);G.flash=activeTasks().find(t=>!t.curtain&&t.ids.includes(id)).label;
     if(items.alarm.secure&&o.entry)tripAlarm(o);
     postU.glitch.value=.5;return true}
@@ -604,6 +785,7 @@ function panFor(o){return Math.max(-.9,Math.min(.9,(o.pos[0]-player.x)/6))}
 
 function finale(){
   G.finale=true;
+  if(night===5&&(save.inv>0||banished()))return false;
   if(night===5)later(5,()=>receive({from:'Unknown',text:'all locked. goodnight'}));
   if(night===1)return false;
   if(night===5){const o=items.attic;o.secure=false;o.show();o.eyes.visible=true;sfx('ladder',-.8,true);tripAlarm(o);G.flash='Attic ladder up';later(2.5,()=>sfx('upstairs',-.5,true));renderList();return true}
@@ -616,6 +798,16 @@ function finale(){
 function actionFor(o){
   const id=o.id,done=(ms,label,fn)=>({label,dur:ms,fn});
   if(o.kind==='clue')return o.n===night&&!save.clues.includes(o.n)?done(.3,o.name,()=>{save.clues.push(o.n);persist();const c=CLUES[o.n];note(c.title,c.text)}):null;
+  if(o.kind==='radio'||o.kind==='tv'){if(!needs(id))return o.secure?null:done(.5,`Switch off the ${o.name}`,()=>{o.secure=true;o.show();sfx('switch');say(o.kind==='radio'?'The kitchen goes quiet. It stays quiet for a worryingly short time.':'The picture shrinks to a dot.')})}
+  if(o.kind==='pickup')return night>=3&&!save.key?done(.6,o.name,()=>{save.key=true;persist();keyMesh.visible=false;sfx('drawer');say('A small iron key, cold and a little greasy. The tag says CELLAR.',5)}):null;
+  if(o.kind==='cellar'){
+    if(save.unlocked)return done(.6,'Go down to the cellar',descend);
+    if(save.key)return done(1,'Unlock the cellar door',()=>{save.unlocked=true;persist();o.show();sfx('lock');say('The key turns stiffly. Cold air rises from below.',4.5)});
+    return done(.5,'Try the cellar door',()=>{sfx('deny');say(night>=2?'Locked. Fresh scratches around the keyhole, from the inside.':'Locked. You have never seen it open.')})}
+  if(o.kind==='stairs')return done(.6,'Climb the stairs',ascend);
+  if(o.kind==='doc')return done(.5,o.name,()=>{if(!save.docs.includes(id)){save.docs.push(id);persist()}note(o.title,o.text)});
+  if(o.kind==='salt')return save.salt?null:done(.8,'Take the salt',()=>{save.salt=true;persist();o.mesh.visible=false;sfx('drawer');say('A canister of coarse salt. The label, in marker: USE ALL OF IT.',5);renderList()});
+  if((o.kind==='door'||o.kind==='patio')&&o.secure&&!o.salted&&save.salt&&night>=3)return done(1.4,`Pour a salt line across the ${o.name}`,()=>{o.salted=true;o.show();sfx('cloth');say('A thin white line. You feel a little safer. Not much.');renderList()});
   if(o.kind==='bed')return done(.6,allDone()?'Get into bed':'Bed',()=>{
     if(!allDone()){const left=activeTasks().filter(t=>!taskDone(t));sfx('deny');say(`Not yet. Still to do: ${left[0].label.toLowerCase()}${left.length>1?` and ${left.length-1} more`:''}.`);return}
     if(!G.finale&&finale())return;endNight()});
@@ -637,6 +829,7 @@ function actionFor(o){
       patio:[1.2,o.ajar?'Slide the patio door shut':'Latch the patio door','window','The patio latch catches on the second try.'],
       rollup:[1.8,'Pull the garage door down','rumble','The garage door bangs shut.'],
       tv:[.7,'Switch off the television','switch',night===5?'In the black screen, you are standing. Someone behind you is sitting.':'The picture shrinks to a dot.'],
+      radio:[.6,'Switch off the radio','switch','The radio dies mid-word.'],
       sharp:[1.8,`Put away the ${o.name}`,'drawer',id==='knives'&&bedKnife.visible?'Three knives in the drawer. There are four slots.':'Put away. Drawer closed.']}[o.kind];
     return done(V[0],V[1],()=>{o.secure=true;o.show();if(o.figure)o.figure.visible=false;sfx(V[2]);say(V[3]);progress(id)})}
   if(o.kind==='window'&&needsCurtain(id)&&!o.drawn)return done(1,`Draw the curtains`,()=>{o.drawn=true;o.figure.visible=false;o.show();sfx('cloth');say('Curtains drawn.');progress()});
@@ -676,7 +869,7 @@ function badge(){
 function openPhone(){
   if(mode!=='play'||busy)return;mode='menu';G.unread=0;G.notifT=0;
   const list=G.thread.length?G.thread.map(m=>`<li class="${m.from==='You'?'me':m.from==='Unknown'?'unk':''}"><small>${m.from}</small>${m.text}</li>`).join(''):'<li>No messages tonight.</li>';
-  const b=[];if(G.reply)G.reply.opts.forEach(([say_,from,answer])=>b.push([`Reply: ${say_}`,()=>{G.thread.push({from:'You',text:say_});G.reply=null;if(answer)later(3.5,()=>receive({from,text:answer}));openPhoneAgain()}]));
+  const b=[];if(G.reply)G.reply.opts.forEach(([say_,from,answer,flag])=>b.push([`Reply: ${say_}`,()=>{G.thread.push({from:'You',text:say_});G.reply=null;if(flag)inviteHim();if(answer)later(3.5,()=>receive({from,text:answer}));openPhoneAgain()}]));
   b.push(['Put phone away',resume]);
   show(`<div class="lcd"><header><span>MESSAGES</span><span>▮▮▮</span></header><ol>${list}</ol></div>`,b,'clear');
   const ol=overlay.querySelector('ol');ol.scrollTop=ol.scrollHeight;
@@ -692,7 +885,7 @@ function phoneTick(dt){
 /* ───────────────────────── opening ───────────────────────── */
 let cine=null;
 const SHOTS=[
- {out:true,dur:6,text:'Monday, 9:40 PM.',from:[93.5,2.4,13],to:[95.5,2.2,11],look:[101,1.4,1],snd:'engine'},
+ {out:true,dur:6,text:'Monday, 9:40 PM.',from:[93.5,2.4,13],to:[95.5,2.2,11],look:[101,1.4,1],snd:'creak'},
  {out:true,dur:5.5,text:'Mum and Dad are sleeping at Gran\'s all week.',from:[99.4,1.8,7.2],to:[100.2,1.65,4.6],look:[100.4,1.4,0],snd:'slam'},
  {out:false,dur:5.5,text:'They left you a note on the kitchen table.',from:[5.1,1.75,4.2],to:[3.7,1.5,3.1],look:[2.8,.75,2.9],snd:'creak'}
 ];
@@ -715,17 +908,17 @@ function show(html,buttons,cls){
   unlock();$('#dot').hidden=true;$('#notif').hidden=true;
   overlay.hidden=false;overlay.className=cls||'';overlay.innerHTML=html+'<div class="menu"></div>';const m=overlay.querySelector('.menu');
   buttons.forEach(([label,fn])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{initAudio();sfx('menu');fn()};b.onfocus=b.onmouseenter=()=>{menuSel=[...m.children].indexOf(b);hi()};m.appendChild(b)});
-  menuSel=0;hi();overlay.scrollTop=0;$('#list').hidden=true;$('#prompt').hidden=true;$('#where').textContent='';$('#msg').style.visibility=$('#cap').style.visibility='hidden';
+  menuSel=0;hi();overlay.scrollTop=0;$('#list').hidden=true;$('#prompt').hidden=true;$('#where').textContent='';$('#msg').style.visibility=$('#cap').style.visibility=$('#bcast').style.visibility='hidden';
 }
 function hi(){overlay.querySelectorAll('.menu button').forEach((b,i)=>b.classList.toggle('sel',i===menuSel))}
-function resume(){mode='play';overlay.hidden=true;$('#msg').style.visibility=$('#cap').style.visibility='';$('#dot').hidden=false;held.clear();renderList();badge();lock()}
+function resume(){mode='play';overlay.hidden=true;$('#msg').style.visibility=$('#cap').style.visibility=$('#bcast').style.visibility='';$('#dot').hidden=false;held.clear();renderList();badge();lock()}
 function note(title,text){mode='menu';sfx('drawer');show(`<h3>${title}</h3><p class="paper">${text}</p>`,[['Put it back',resume]])}
 function choose(title,text,opts){mode='menu';show(`<h3>${title}</h3><p>${text}</p>`,opts,'clear')}
 function titleScreen(){
   mode='title';cine=null;startNight(Math.min(save.night,5));car.position.z=4.2;
   const b=[];if(save.night>1)b.push([`Continue — Night ${save.night}`,()=>intro(save.night)]);
-  b.push(['New game',()=>{save.night=1;save.clues=[];persist();opening()}]);b.push(['How to play',help],['Options',()=>options(titleScreen)]);
-  show(`<h1>LOCK UP</h1><p>A Nightly Routine</p>${save.endings.length?`<p class="small">Endings found: ${save.endings.length} of 3</p>`:'<p class="small">Five nights. Headphones recommended.</p>'}`,b,'main');
+  b.push(['New game',()=>{save.night=1;save.clues=[];save.docs=[];save.key=save.unlocked=save.salt=false;save.inv=0;persist();opening()}]);b.push(['How to play',help],['Options',()=>options(titleScreen)]);
+  show(`<h1>LOCK UP</h1><p>A Nightly Routine</p>${save.endings.length?`<p class="small">Endings found: ${save.endings.length} of 5</p>`:'<p class="small">Five nights. Headphones recommended.</p>'}`,b,'main');
 }
 function help(){show(`<h3>THE ROUTINE</h3><p>Walk up to things, look at them and interact. Finish every item on the checklist, then get into bed. Check the list often. Things don't always stay done.</p><p class="small">Look: mouse (click to capture), or drag<br>Move: WASD &nbsp; Turn: ← → &nbsp; Hurry: Shift<br>Interact: left click, E or Space (✕)<br>Checklist: Tab or C &nbsp; Pause: Esc or P &nbsp; Sound: M<br>Touch: arrows to walk, drag the picture to look<br>Gamepad: left stick walk, right stick look, ✕<br>Phone: T (gamepad △)<br>Glints are optional.</p>`,[['Back',titleScreen]])}
 function options(back){show(`<h3>OPTIONS</h3>`,[
@@ -744,7 +937,7 @@ function sequence(lines,done){
 }
 function endNight(){
   mode='cut';items.lBed.secure=true;items.lBed.show();sfx('switch');sfx('cloth');
-  if(night===5){ending('sleep');return}
+  if(night===5){ending(save.inv>0?'invited':banished()?'banish':'sleep');return}
   const snd={1:[null,'creak'],2:[null,'upstairs',null],3:[null,'creak','distant'],4:[null,'creak','breath']}[night];
   const lines=NIGHTS[night].out.map((t,i)=>[t,snd[i]]);
   sequence(lines,()=>{save.night=night+1;persist();intro(night+1)});
@@ -754,12 +947,15 @@ function ending(kind){
   const E={
    sleep:{title:'LIGHTS OUT',lines:[['You pull the blanket up. Every box is ticked.'],['In the entry, four soft beeps.\n0 … 3 … 1 … 2.\n\n"System disarmed."','armed'],['Footsteps cross the hallway. They know which board creaks, and step over it.','distant'],['The mattress dips behind you.\n\n"All locked up," someone says. "Good."','breath'],['SATURDAY, 8:00 AM.\n\nMum and Dad find the house locked from the inside. Every window latched. The alarm armed.'],['The checklist is on the fridge, every box ticked, with one more line at the bottom in your handwriting:\n\n☑ Let them in at eight.\n\nThe bed is made. Nobody asks you why you made it.','sting']]},
    attic:{title:'THE SPACE UPSTAIRS',lines:[['You climb.','creak'],['A sleeping bag, still warm. Your missing mug. A torch. Five days of food wrappers.'],['A notebook. Five pages, five checklists.\n\n☑ Wait until the doors are locked.\n☑ Open one thing.\n☑ Don\'t let them see you.\n\nThe handwriting is yours. It might only be very good.','sting'],['Below you, the ladder folds shut.','ladder'],['Through the boards you hear someone walk to the front door and test the lock. Then the back door.\n\nThey are doing it in your order.','lock'],['"Goodnight," says your voice, downstairs.','switch']]},
+   banish:{title:'DAYBREAK',lines:[['Every door has a line of salt. Every voice in the house is switched off.\n\nThe quiet is enormous.'],['3:12 AM. The porch creaks.\n\n"Sweetheart? It\'s Mum. We got in early."','breath'],['You don\'t answer.','creak'],['"Open up, kiddo. It\'s Dad. It\'s cold out here."\n\nThe back door handle turns, slowly, as though somebody is trying to be polite.','handle'],['Then your own voice, outside the bedroom window, whispering your name.\n\nYou put the pillow over your head and you do not answer.','sting'],['It tries every door. At each one it stops where the white line begins, and stands there a long time.','scrape'],['Near five it says every voice at once. Mum. Dad. Mrs. Dunne. The newsreader. The song from the radio. You.\n\nThen only one voice: its own. You have never heard it before and you hope you never do.','sting'],['Silence.'],['SATURDAY, 8:00 AM.\n\nA car in the drive. Your parents at the door, with keys they could use and don\'t.\n\n"It\'s us. Tell us what you had for breakfast on your seventh birthday."\n\nYou tell them. They are crying when you open the door. They are real.'],['In the frost, every footprint in the garden ends at the porch. Around the house is a ring of bare ground, and not one mark inside it.\n\nIn the cellar, at the end of the red string, someone has pinned a new sheet in your handwriting:\n\n"HELD. FOR NOW."','sting']]},
+   invited:{title:'COME IN',lines:[['You said yes.\n\nIt doesn\'t feel like a decision. It feels like a reflex, the way you answer to your own name.'],['The lock on the front door turns. Nobody touches it.','click'],['"Thank you," says Mum, in the hall. The voice is exactly right. It has been practising for five nights.','breath'],['The footsteps are Dad\'s. The hum is Mum\'s. The cough is Mrs. Dunne\'s. The laugh, a second later, is yours.','distant'],['You find you can\'t move your mouth. It is borrowing something.','sting'],['SATURDAY, 8:00 AM.\n\nYour parents arrive to a locked house. They knock. From inside, you answer cheerfully:\n\n"Coming!"'],['In the cellar, a new photograph hangs at the end of the string, taken from the corner of a bedroom. It is you, asleep.\n\nUnder it, in someone else\'s handwriting: "THE YOUNGEST ANSWERED."','sting']]},
    log:{title:'03:12',lines:[['EVENT LOG\n\nMON 03:12  DISARMED  USER 1\nTUE 03:12  DISARMED  USER 1\nWED 03:12  DISARMED  USER 1\nTHU 03:12  DISARMED  USER 1','beep'],['User 1 is you.\n\nUnder each entry: BACK DOOR OPENED 03:13.\nBACK DOOR CLOSED 03:58.'],['Muddy slippers. A message from outside. A calendar that says NOT YET.\n\nForty-five minutes a night. Where do you go?','sting'],['The panel clock reads 11:58. It flickers.\n\n03:12.','chirp'],['FRI 03:12  DISARMED  USER 1\n\nYour hand is on the keypad.\nYou are wide awake.\nYou are almost sure.','armed'],['Outside, someone who sounds very tired asks to be let back in.','knock']]}
   }[kind];
   sequence(E.lines.map(([t,s])=>[t.replace(/\n/g,'<br>'),s]),()=>{
-    if(!save.endings.includes(kind))save.endings.push(kind);const found=save.clues.length;save.night=5;persist();
-    const hint=save.endings.length<3?(!save.endings.includes('log')&&found<4?`Notes found: ${found} of 4. A glint marks one on each of the first four nights.`:!save.endings.includes('log')?'You know the code now. After arming on Friday, look at the panel again.':!save.endings.includes('attic')?'On Friday, the ladder offers a choice.':'You could simply go to bed.'):'You have seen all three. Which one happened?';
-    mode='cut';show(`<p class="small">ENDING ${save.endings.length} OF 3</p><h3>${E.title}</h3><p class="small">${hint}</p>`,[['Replay Friday night',()=>intro(5)],['Title screen',()=>{save.night=1;save.clues=[];persist();titleScreen()}]]);
+    if(!save.endings.includes(kind))save.endings.push(kind);const found=save.clues.length;save.night=5;save.inv=0;persist();
+    const E_=save.endings,nd=save.docs.length;
+    const hint=E_.length>=5?'You have seen all five. Which one happened?':!E_.includes('banish')?(nd<5?`Wall papers read: ${nd} of 5. A small key hangs in the garage from Wednesday night.`:'You know the rules. Salt every door, switch off the voices, never answer. Then go to bed.'):!E_.includes('log')?(found<4?`Notes found: ${found} of 4. A glint marks one on each of the first four nights.`:'You know the code now. After arming on Friday, look at the panel again.'):!E_.includes('attic')?'On Friday, the ladder offers a choice.':!E_.includes('invited')?'Some voices are worth answering. Try saying yes to one.':'You could simply go to bed.';
+    mode='cut';show(`<p class="small">ENDING ${save.endings.length} OF 5</p><h3>${E.title}</h3><p class="small">${hint}</p>`,[['Replay Friday night',()=>intro(5)],['Title screen',()=>{save.night=1;save.clues=[];save.docs=[];save.key=save.unlocked=save.salt=false;save.inv=0;persist();titleScreen()}]]);
   });
 }
 
@@ -865,7 +1061,7 @@ function update(dt){
   if((G.quiet-=dt)<=0){G.quiet=22+Math.random()*30-night*2;const pool=['creak','creak','scrape'];if(night>1)pool.push('distant');if(night>2)pool.push('upstairs','thud');if(night>3)pool.push('breath','handle');sfx(rnd(pool),Math.random()*1.8-.9,true)}
   if(G.figureAt){const f=G.figureAt;if(player.room===f.o.room){const at=AT[f.o.id];if(seen(at[0],at[2]))f.t+=dt;if(f.t>1.6||Math.hypot(player.x-f.o.pos[0],player.z-f.o.pos[1])<1.7){f.o.figure.visible=false;G.figureAt=null;postU.glitch.value=.7;sfx('sting')}}}
   if(lump.visible&&player.room==='bedroom'&&seen(14.25,1.35)){G.lumpT+=dt;if(G.lumpT>1.8){lump.visible=false;postU.glitch.value=.6;sfx('breath',.4,true)}}
-  phoneTick(dt);if(mode!=='play')return;
+  phoneTick(dt);bcTick(dt);if(mode!=='play')return;
   curTarget=busy?null:findTarget();$('#dot').classList.toggle('on',!!curTarget);
   const p=$('#prompt');
   if(busy){p.hidden=false;p.firstElementChild.textContent=busy.label+'…';p.lastElementChild.style.width=Math.min(100,busy.t/busy.dur*100)+'%'}
@@ -884,10 +1080,12 @@ function draw(dt){
     if(id===player.room){if(humGain)humGain.gain.value=R.on&&!outside?(flick<1?.07:.012+night*.002):0}
     R.group.visible=!outside&&canSee(player.room,id);
   }
-  if(tvGain)tvGain.gain.value=!items.tv.secure&&mode!=='title'&&mode!=='cine'?(player.room==='living'?.07:.018):0;
-  if(!items.tv.secure){const t=tex('static');t.offset.set(Math.random(),Math.random())}
+  const tvOn=!items.tv.secure&&mode!=='title'&&mode!=='cine',rOn=!items.radio.secure&&mode==='play',dTv=Math.hypot(player.x-6.55,player.z-2.6),dRad=Math.hypot(player.x-4.9,player.z-.33);
+  if(tvGain)tvGain.gain.value=tvOn?Math.max(0,.05*(1-dTv/12)):0;
+  if(radioGain)radioGain.gain.value=rOn?Math.max(0,.03*(1-dRad/12)):0;
+  tvPic(!items.tv.secure,dt);radioTune(rOn,dRad,dt);
   playerLight.value.set(player.x+Math.sin(player.a)*.5,1.35,player.z+Math.cos(player.a)*.5);
-  const c=CLUES[night];if(c&&!save.clues.includes(night)&&c.room===player.room&&mode==='play'){glint.visible=true;glint.position.set(...c.at);glint.lookAt(camera.position);const s=Math.max(0,Math.sin(time*3.2));glint.scale.setScalar(s*s+.05);glint.rotation.z+=time}else glint.visible=false;
+  const c0=CLUES[night],c=c0&&!save.clues.includes(night)&&c0.room===player.room?c0:(night>=3&&!save.key&&player.room==='garage'?items.key:null);if(c&&mode==='play'){glint.visible=true;glint.position.set(...c.at);glint.lookAt(camera.position);const s=Math.max(0,Math.sin(time*3.2));glint.scale.setScalar(s*s+.05);glint.rotation.z+=time}else glint.visible=false;
   setCam();
   if(mode==='title'){camera.position.set(97.2+Math.sin(time*.09)*.4,2.1,11.8);camera.lookAt(97.0,1.95,0);atticFace.visible=time%17>13.2&&time%17<15}
   if(cine){const s_=SHOTS[cine.i];cine.t+=dt;const k=Math.min(1,cine.t/s_.dur),e=calm?1:k*k*(3-2*k);
@@ -917,7 +1115,7 @@ if(location.hash==='#debug')window.__lk={items,player,walkable,CLUES,DOORWAYS,RO
   get mode(){return mode},get night(){return night},get G(){return G},get save(){return save},
   intro,resume,interact,activeTasks,taskDone,allDone,targetAction,findTarget,
   place(x,z,a,p){player.x=x;player.z=z;if(a!==undefined)player.a=a;player.pitch=p||0;player.crouch=0;const r=roomAt(x,z);if(r!==player.room){setPlayerRoom(r);roomEntered(r)}},
-  tick(s){for(let i=0;i<s*20;i++){if(mode==='play')update(.05)}draw(.01)}};
+  DOORS,descend,tick(s){for(let i=0;i<s*20;i++){if(mode==='play')update(.05)}draw(.01)}};
 })();
 </script>
 
