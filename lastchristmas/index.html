@@ -46,7 +46,10 @@ body{height:100%;margin:0;box-sizing:border-box;background:var(--bg);color:var(-
 #mWarm{background:var(--ice)}
 #mBreath{background:#c9c2b4}
 .s{font-size:clamp(14px,2vw,18px);color:var(--dim);text-align:right;letter-spacing:1px}
-#notice{position:absolute;top:22%;left:0;right:0;text-align:center;font-size:clamp(24px,4vw,40px);color:var(--blood);letter-spacing:3px;opacity:0;transition:opacity .5s;padding:0 16px}
+#objs{position:absolute;top:calc(clamp(30px,5vw,52px) + 36px);left:14px;display:grid;gap:2px;font-size:clamp(14px,2vw,18px);line-height:1.1;letter-spacing:1px;color:var(--dim)}
+#objs .d{color:var(--pine)}
+#objs .h{color:var(--gold)}
+#notice{position:absolute;top:32%;left:0;right:0;text-align:center;font-size:clamp(24px,4vw,40px);color:var(--blood);letter-spacing:3px;opacity:0;transition:opacity .5s;padding:0 16px}
 #subs{position:absolute;left:0;right:0;bottom:15%;text-align:center;font-size:clamp(20px,3vw,30px);color:#e9e2d0;padding:0 8%;min-height:1.2em;line-height:1.15}
 #subs.santa{color:#e34a4a}
 #prompt{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-size:clamp(18px,2.6vw,26px);color:var(--ink);letter-spacing:1px}
@@ -91,6 +94,7 @@ h1{font-family:var(--font-title);font-weight:400;margin:0;font-size:clamp(40px,9
   <div id="flash"></div>
   <div id="hud">
     <div id="clock"><span id="clockT">12:00 AM</span><small>DECEMBER 25, 1998</small></div>
+    <div id="objs"></div>
     <div id="meters">
       <div class="m"><span>FIRE</span><i><b id="mFire"></b></i></div>
       <div class="m"><span>WARMTH</span><i><b id="mWarm"></b></i></div>
@@ -121,6 +125,7 @@ h1{font-family:var(--font-title);font-weight:400;margin:0;font-size:clamp(40px,9
         <li>Keep the fire alive. When it dies, the chimney opens.</li>
         <li>He only moves when you are not looking. Bells mean he is moving.</li>
         <li>When the music stops, he is inside. Hide. Hold your breath.</li>
+        <li>Find Mom's ornaments, planks and Katie's torn pages. Finish the tree and he cannot stay.</li>
       </ul>
       <p class="keys">WASD move &middot; mouse or arrows look &middot; SHIFT run &middot; E use &middot; F lamp &middot; SPACE hold breath &middot; R wind music box &middot; ESC pause</p>
       <button class="btn" id="btnStart" type="button">Begin the night</button>
@@ -165,7 +170,7 @@ renderer.setPixelRatio(1);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x05070d);
 scene.fog=new THREE.Fog(0x0a0a12,3,30);
-const camera=new THREE.PerspectiveCamera(74,16/9,0.1,60);
+const camera=new THREE.PerspectiveCamera(74,16/9,0.12,60);
 camera.rotation.order='YXZ';
 scene.add(camera);
 const snapU={value:new THREE.Vector2(80,60)};
@@ -173,7 +178,7 @@ function patch(m){
   m.onBeforeCompile=function(sh){
     sh.uniforms.uSnap=snapU;
     sh.vertexShader='uniform vec2 uSnap;\n'+sh.vertexShader.replace('#include <project_vertex>',
-      '#include <project_vertex>\n vec4 sp=gl_Position; sp.xy=floor(sp.xy/sp.w*uSnap+0.5)/uSnap*sp.w; gl_Position=sp;');
+      '#include <project_vertex>\n vec4 sp=gl_Position; if(sp.w>0.25){sp.xy=floor(sp.xy/sp.w*uSnap+0.5)/uSnap*sp.w;} gl_Position=sp;');
   };
   return m;
 }
@@ -184,7 +189,7 @@ function resize(){
   const H=240,W=clamp(Math.round(H*w/h),240,640);
   renderer.setSize(W,H,false);
   camera.aspect=W/H;camera.updateProjectionMatrix();
-  snapU.value.set(W/4,H/4);
+  snapU.value.set(W/2,H/2);
   jumpCanvas.width=W;jumpCanvas.height=H;
 }
 window.addEventListener('resize',resize);resize();
@@ -192,7 +197,7 @@ window.addEventListener('resize',resize);resize();
 /* ============ procedural textures ============ */
 function cv(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);return c;}
 function spk(g,w,h,cols,n){for(let i=0;i<n;i++){g.fillStyle=cols[(Math.random()*cols.length)|0];g.fillRect((Math.random()*w)|0,(Math.random()*h)|0,1,1);}}
-function TT(c){const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
+function TT(c){const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestMipmapLinearFilter;t.generateMipmaps=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
 const CV={};
 CV.wallR=cv(64,64,(g,w,h)=>{g.fillStyle='#7a2c2a';g.fillRect(0,0,w,h);g.fillStyle='#8c3834';for(let x=0;x<w;x+=16)g.fillRect(x,0,8,h);g.fillStyle='#d8c7a0';for(let x=7;x<w;x+=16)g.fillRect(x,0,1,h);g.fillStyle='#c9a24a';for(let y=6;y<h;y+=16)for(let x=3;x<w;x+=16){g.fillRect(x,y,2,2);}spk(g,w,h,['#6a2422','#923c38'],140);});
 CV.wallG=cv(64,64,(g,w,h)=>{g.fillStyle='#2f4f37';g.fillRect(0,0,w,h);g.fillStyle='#3a6144';for(let x=0;x<w;x+=16)g.fillRect(x,0,8,h);g.fillStyle='#cdbf8f';for(let x=7;x<w;x+=16)g.fillRect(x,0,1,h);g.fillStyle='#c9a24a';for(let y=8;y<h;y+=16)for(let x=3;x<w;x+=16){g.fillRect(x,y,2,2);}spk(g,w,h,['#27432e','#3d6a47'],140);});
@@ -505,6 +510,39 @@ const decalC=decal('HE IS CLOSE',2,.5,-7.84,1.6,19,Math.PI/2,'#a01018');
 const dolls=[[0,.55,2.3],[-4,.42,16.4],[-3.3,.85,-5.2+0]].map((p,i)=>{
   const d=makeSanta();d.scale.setScalar(.2);d.position.set(p[0],p[1],p[2]);if(i===2)d.position.set(2.6,2.1,-5.4);d.visible=false;scene.add(d);return d;});
 
+/* ---------- quest items ---------- */
+const QI=[];
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+function qAdd(id,kind,pos,mesh,r,rot){mesh.position.copy(pos);if(rot)mesh.rotation.y=rot;scene.add(mesh);QI.push({id,kind,pos:pos.clone(),base:pos.y,mesh,r:r||1.7,got:false,ph:Math.random()*6});return QI[QI.length-1];}
+const ornC=[0xff3040,0x40a8ff,0xffd040,0xe8e8f0];
+[[-3.2,.84,10.65],[-2.2,.62,20.4],[1.45,.14,3.5],[6.45,.64,2.7]].forEach((p,i)=>{
+  qAdd('orn'+i,'orn',V3(p[0],p[1],p[2]),new THREE.Mesh(new THREE.IcosahedronGeometry(.12,0),bmat({color:ornC[i]})),1.7);
+});
+[[-4.3,.06,12.6,.4],[-1.2,.06,15.2,1.2],[5.2,.06,1.2,2.3],[-6.2,.06,-1.4,.8]].forEach((p,i)=>{
+  const g=new THREE.Group();const pm=new THREE.Mesh(new THREE.BoxGeometry(.95,.07,.2),mat({color:0x8a5a30,emissive:0x2a1a0a}));g.add(pm);
+  const nl=new THREE.Mesh(new THREE.BoxGeometry(.04,.09,.04),bmat({color:0xb0b0b8}));nl.position.x=.4;g.add(nl);
+  qAdd('plank'+i,'plank',V3(p[0],p[1],p[2]),g,1.7,p[3]);
+});
+[[0,.56,2.25],[-7.35,1.26,17.4],[-3.4,.75,11.75]].forEach((p,i)=>{
+  const pg=new THREE.Mesh(new THREE.BoxGeometry(.24,.015,.32),bmat({color:0xdcd2b0}));pg.rotation.x=.1;
+  qAdd('page'+i,'page',V3(p[0],p[1],p[2]),pg,i===1?2.3:1.8);
+});
+const starItem=qAdd('star','star',V3(-6.4,1.24,19.3),new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),bmat({color:0xffe060})),2.4);
+starItem.mesh.visible=false;
+const hungPos=[[-4.4,1.1,-3.1],[-5.6,1.6,-3.2],[-4.7,2.3,-3.2],[-5.25,2.8,-3.3]];
+const hungOrbs=hungPos.map((p,i)=>{const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.17,0),bmat({color:ornC[i]}));m.position.set(p[0],p[1],p[2]);m.visible=false;scene.add(m);return m;});
+WINS.forEach(w=>{
+  const g=new THREE.Group();g.position.copy(w.glass);g.rotation.y=w.rot;scene.add(g);
+  const bm=mat({color:0x8a5a30,emissive:0x2a1a0a});
+  [[.42,.05],[0,-.04],[-.42,.06]].forEach(([y,rz])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(2.4,.2,.07),bm);b.position.set(0,y,.14);b.rotation.z=rz;g.add(b);});
+  g.visible=false;w.boardG=g;w.boarded=false;
+});
+function resetQuest(){
+  QI.forEach(q=>{q.got=false;q.mesh.visible=q.kind!=='star';});
+  hungOrbs.forEach(o=>o.visible=false);
+  WINS.forEach(w=>{w.boarded=false;w.boardG.visible=false;});
+  objKey='';
+}
 /* lights */
 const ambient=new THREE.AmbientLight(0x5a4034,1.0);scene.add(ambient);
 const moonL=new THREE.HemisphereLight(0x2a3a66,0x120a08,.35);scene.add(moonL);
@@ -588,6 +626,8 @@ const SFX={
     tone(t,40,.9,'sine',1.1*v,null,25);},
   scream(){const t=now();noiseBurst(t,1.2,3000,'bandpass',1.8,null,.4);for(let i=0;i<7;i++)tone(t,rnd(300,900),1.1,'sawtooth',.28,null,rnd(90,200));tone(t,38,1.2,'sine',1.4,null,22);},
   laugh(pos){const t=now();for(let i=0;i<4;i++)tone(t+i*.22,150-i*14,.2,'sawtooth',.2,pos,110-i*12);},
+  chime(n){const t=now();[0,4,7,12,16].forEach((st,i)=>tone(t+i*.09*(n||1),523.25*Math.pow(2,st/12),1.3,'sine',.3,null));},
+  hammer(){const t=now();for(let i=0;i<3;i++){noiseBurst(t+i*.22,.1,900,'lowpass',1.1);tone(t+i*.22,180,.08,'square',.3,null,100);}},
   blackout(){const t=now();noiseBurst(t,.3,200,'lowpass',1.5);tone(t,60,.5,'sine',1,null,30);}
 };
 /* telephone ring: two tones, 20Hz warble */
@@ -671,20 +711,21 @@ const SPOTS=[
 const CALLS=[
   {t:.7,who:'k',lines:["Hello? Is that you? It's me. Katie.","I can't come home yet. He says I've been very, very good.","Keep the fire going. If it goes cold, the chimney opens.","And don't look away from him. He only moves when you do."]},
   {t:1.55,who:'k',lines:["He took Mom and Dad first.","They're in the sack. They're so quiet now.","When the music stops, he is inside. Hide in a closet. Under the bed.","Hold your breath. He can smell you, but he can't see through wood."]},
-  {t:2.4,who:'k',lines:["Do you hear the bells? Bells mean he's moving.","No bells means he's watching.","Open the red present under the tree. My song is inside.","I'll teach you how to wind it."]},
+  {t:2.4,who:'k',lines:["Do you hear the bells? Bells mean he's moving.","No bells means he's watching.","Open the red present under the tree. My song is inside.","Mom's ornaments got scattered when he came. Hang them all, then find the star.","I'll teach you how to wind it."]},
   {t:3.2,who:'k',lines:["Why did you stop looking at the window?","I can see you through the glass."],fx:'black'},
   {t:4,who:'k',lines:["It's almost over. He gets faster when the sky gets light.","Wind the box after half past four. Keep the tree lit by the tree.","He hates that song. It was mine."]},
   {t:4.7,who:'s',lines:["Open the door.","I've brought you something.","It's so cold out here. You've been such a good child."]}
 ];
 const ENDINGS={
+  morning:{title:'Christmas Morning',sub:'The star held.',text:'Dawn finds the tree lit and the house warm. Then footsteps on the stairs: Mom\'s slippers, Dad\'s cough, and a small laugh that is certainly Katie\'s. Nobody asks about the night. Every Christmas Eve after, you hang the star yourself and leave the porch light on.'},
   dawn:{title:'Dawn',sub:'6:00 AM. You made it.',text:'The sky turns the color of dishwater. The bells drift away over the roof. When the neighbors knock at noon, you cannot tell them where your family went. You will not hang stockings again.'},
   silent:{title:'Silent Night',sub:'Katie sang along.',text:'The box plays to the last note. At the window, the bells stop. Something small and warm stands beside you, humming, and then it is only the fire. The house is quiet in a way it has never been. In the morning there are three new stockings on the mantel.'},
   welcome:{title:'A Good Child',sub:'You opened the door.',text:'He is smaller than you expected. He smiles with every one of his teeth and says you have always been on the nice list. The sack is open. It smells like pine, and Mom, and snow.'},
   caught:{title:'The Naughty List',sub:'You looked away.',text:'He never ran. He only needed you to look away once. The sack is warm inside, and very quiet, and there is already room for one more.'},
   frozen:{title:'Frozen',sub:'The fire went out.',text:'The last ember went gray around four. You felt sleepy, then nothing at all. In the morning the house was white with frost, and the presents were still unopened.'}
 };
-const ORDER=['dawn','silent','welcome','caught','frozen'];
-const NAMES={dawn:'DAWN',silent:'SILENT NIGHT',welcome:'A GOOD CHILD',caught:'NAUGHTY LIST',frozen:'FROZEN'};
+const ORDER=['dawn','morning','silent','welcome','caught','frozen'];
+const NAMES={morning:'CHRISTMAS MORNING',dawn:'DAWN',silent:'SILENT NIGHT',welcome:'A GOOD CHILD',caught:'NAUGHTY LIST',frozen:'FROZEN'};
 function seen(){try{return JSON.parse(localStorage.getItem('tlce_endings')||'[]');}catch(e){return[];}}
 function markSeen(k){try{const s=seen();if(s.indexOf(k)<0){s.push(k);localStorage.setItem('tlce_endings',JSON.stringify(s));}}catch(e){}}
 function fillSlots(el){const s=seen();el.innerHTML='';ORDER.forEach(k=>{const li=document.createElement('li');const got=s.indexOf(k)>=0;li.textContent=got?NAMES[k]:'? ? ?';if(got)li.className='got';el.appendChild(li);});}
@@ -742,7 +783,7 @@ function nextWP(p,tx,tz){
 }
 
 /* ============ HUD helpers ============ */
-const el={clock:$('#clockT'),fire:$('#mFire'),warm:$('#mWarm'),breath:$('#mBreath'),breathRow:$('#mBreathRow'),items:$('#mItems'),notice:$('#notice'),subs:$('#subs'),prompt:$('#prompt'),frost:$('#frost'),hideov:$('#hideov'),hud:$('#hud'),flash:$('#flash')};
+const el={obj:$('#objs'),clock:$('#clockT'),fire:$('#mFire'),warm:$('#mWarm'),breath:$('#mBreath'),breathRow:$('#mBreathRow'),items:$('#mItems'),notice:$('#notice'),subs:$('#subs'),prompt:$('#prompt'),frost:$('#frost'),hideov:$('#hideov'),hud:$('#hud'),flash:$('#flash')};
 let noticeT=0,subT=0;
 function note(t,s){el.notice.textContent=t;el.notice.style.opacity=1;noticeT=s||2;}
 function say(t,cls,s){el.subs.textContent=t;el.subs.className=cls||'';subT=s||3;}
@@ -778,12 +819,13 @@ function finish(key){
 
 /* ============ reset ============ */
 function reset(){
-  Object.assign(G,{state:'play',sec:0,t:0,fuel:78,warmth:100,logs:1,treeOn:true,treeOffT:0,nextTreeFail:rnd(42,66),lamp:false,hasBox:false,wind:0,windTick:0,black:0,nextBlack:rnd(55,90),nextFace:rnd(65,105),nextTV:rnd(55,90),tvOn:false,deadT:0,broken:0,callIdx:0,ring:null,call:null,fxWin:0,doorArm:0,heartT:0,creakT:0,stepT:0,bellT:0,fireT:0,frame:0,tvF:0,faceHint:0});
+  Object.assign(G,{state:'play',sec:0,t:0,fuel:78,warmth:100,logs:1,treeOn:true,treeOffT:0,nextTreeFail:rnd(42,66),lamp:false,hasBox:false,wind:0,windTick:0,black:0,nextBlack:rnd(55,90),nextFace:rnd(65,105),nextTV:rnd(55,90),tvOn:false,deadT:0,broken:0,callIdx:0,ring:null,call:null,fxWin:0,doorArm:0,heartT:0,creakT:0,stepT:0,bellT:0,fireT:0,frame:0,tvF:0,faceHint:0,orn:0,hung:0,starHave:false,starPlaced:false,starSpawned:false,planks:0,boarded:0,pages:0,blessed:false,breathMax:5});
   Object.assign(S,{mode:'away',next:rnd(32,44),cool:35,win:null,prog:0,stare:0,tapT:0,knockT:0,knockLen:0,in:null});
   Object.assign(H,{on:false,spot:null,breath:5,hold:false,holdAcc:0,lock:0,yawOff:0,pitchOff:0});
   P.x=.8;P.z=4;P.yaw=0;P.pitch=0;P.bob=0;
   PRESENTS.forEach(p=>{p.opened=false;p.box.scale.y=1;p.box.position.y=p.s*.4;p.rib.forEach(r=>r.visible=true);});
   WINS.forEach(w=>{w.broken=false;w.gm.opacity=.2;w.fm.opacity=0;w.glassMesh.visible=true;});
+  resetQuest();
   santa.visible=false;winSanta.visible=false;dolls.forEach(d=>d.visible=false);
   decalA.opacity=decalB.opacity=decalC.opacity=0;drawFam(0);
   closetA.visible=closetC.visible=frontDoor.visible=true;
@@ -813,6 +855,75 @@ ia('door',new THREE.Vector3(3.5,1.3,5.4),2,()=>{
   else{say('Locked. Something on the other side is breathing.','',2.6);SFX.tap({x:3.5,z:6.3});}
 });
 SPOTS.forEach(s=>ia('hide_'+s.id,s.pos,s.r,()=>'[E] Hide in '+s.name,()=>enterHide(s),true));
+
+/* ============ quest interactions ============ */
+const PAGES=[
+  "Torn page: 'Dec 20. Dad says the man in the red coat comes knocking on Christmas Eve. He says if we don't answer, he leaves. Dad is lying. K.'",
+  "Torn page: 'Dec 23. He never uses the door. He waits for the fire to go cold. Keep it fed. Always. K.'",
+  "Torn page: 'Dec 24. Mom hung her star on the tree and he screamed. I hid the star in my room. Finish the tree and he cannot stay. K.'"
+];
+QI.forEach(q=>{
+  const lab=()=>{
+    if(q.got)return null;
+    if(q.kind==='orn')return '[E] Take the ornament  ('+G.orn+' carried)';
+    if(q.kind==='plank')return G.planks<2?'[E] Take a plank  ('+G.planks+'/2)':'You are carrying enough planks.';
+    if(q.kind==='page')return '[E] Read the torn page';
+    return '[E] Take the star';
+  };
+  ia('q_'+q.id,q.pos,q.r,lab,()=>{
+    if(q.got)return;
+    if(q.kind==='plank'&&G.planks>=2)return;
+    q.got=true;q.mesh.visible=false;SFX.click();
+    if(q.kind==='orn'){G.orn++;say('One of Mom\'s ornaments. Hang it on the tree.','',3);}
+    else if(q.kind==='plank'){G.planks++;say(G.planks>=2?'Two planks. Enough for one window.':'A plank. One more for a window.','',3);}
+    else if(q.kind==='page'){
+      const i=parseInt(q.id.slice(4),10);G.pages++;say(PAGES[i],'',9);
+      if(G.pages>=3){G.breathMax=7;H.breath=Math.max(H.breath,G.breathMax);note('KATIE KNEW  +BREATH',3.2);}
+    }else{G.starHave=true;say('The star. It is warm. Put it on the tree.','',4);SFX.chime(1.4);}
+  },q.kind==='plank'||q.base<.3);
+});
+ia('treeorn',new THREE.Vector3(-4.6,1.6,-3.2),2.8,()=>G.orn>0?'[E] Hang an ornament on the tree  ('+G.orn+')':null,()=>{
+  if(G.orn<=0)return;
+  G.orn--;hungOrbs[G.hung].visible=true;G.hung++;SFX.chime(1);
+  if(G.hung>=4&&!G.starSpawned){G.starSpawned=true;starItem.mesh.visible=!starItem.got;note('ONE THING LEFT',3);say('Something glints in the bedroom.','',4.5);}
+  else say('The tree looks a little warmer.'+' ('+G.hung+'/4)','',2.4);
+});
+ia('treestar',new THREE.Vector3(-4.6,1.6,-3.2),2.8,()=>G.starHave&&!G.starPlaced?'[E] Place the star on the tree':null,()=>{if(G.starHave&&!G.starPlaced)completeTree();});
+function completeTree(){
+  G.starPlaced=true;G.blessed=true;G.treeOn=true;G.treeOffT=0;
+  el.flash.style.transition='none';el.flash.style.opacity=.9;requestAnimationFrame(()=>{el.flash.style.transition='opacity 1.2s';el.flash.style.opacity=0;});
+  SFX.chime(1.6);note('THE TREE IS COMPLETE',4);say('The lights steady. Something outside screams, and goes.','',5);
+  if(S.mode==='inside')leaveHouse();else if(S.mode==='window')endWindow(false);else if(S.mode==='knock'){S.mode='away';}
+  S.next=rnd(55,75);
+}
+WINS.forEach((w,i)=>{
+  ia('board'+i,w.glass,2.5,()=>{
+    if(w.boarded)return null;
+    if(G.planks>=2)return '[E] Board up the '+w.name+(w.broken?' (stops the cold)':'');
+    if(w.broken||G.planks===1)return 'The '+w.name+' needs 2 planks.';
+    return null;
+  },()=>{
+    if(w.boarded||G.planks<2)return;
+    G.planks-=2;w.boarded=true;w.boardG.visible=true;G.boarded++;
+    if(w.broken)G.broken=Math.max(0,G.broken-1);
+    SFX.hammer();say('Boarded up. The '+w.name+' will hold.','',3);
+    if(S.mode==='window'&&S.win===i)endWindow(false);
+  });
+});
+
+/* objectives list */
+let objKey='';
+function objUpdate(){
+  const L=[];
+  L.push(['Hang the ornaments  '+G.hung+'/4',G.hung>=4]);
+  if(G.starSpawned)L.push([G.starHave?'Place the star on the tree':'Find the star (bedroom)',G.starPlaced,1]);
+  L.push(['Board up windows  '+G.boarded+'/3',G.boarded>=3]);
+  L.push(['Find Katie\'s pages  '+G.pages+'/3',G.pages>=3]);
+  if(G.blessed)L.push(['The tree holds. Survive.',false,1]);
+  const key=L.map(x=>x[0]+x[1]).join('|');if(key===objKey)return;objKey=key;
+  el.obj.innerHTML=L.map(x=>'<div class="'+(x[1]?'d':(x[2]?'h':''))+'">'+(x[1]?'[x] ':'[ ] ')+x[0]+'</div>').join('');
+}
+
 const _f=new THREE.Vector3(),_t=new THREE.Vector3();
 function findTarget(){
   camera.getWorldDirection(_f);
@@ -883,7 +994,7 @@ function updatePhone(dt){
 
 /* ============ santa events ============ */
 function chooseEvent(){
-  const open=WINS.map((w,i)=>i).filter(i=>!WINS[i].broken);
+  const open=WINS.map((w,i)=>i).filter(i=>!WINS[i].broken&&!WINS[i].boarded);
   const r=Math.random();
   if(G.t>=4&&r<.3&&!G.call){startKnock();return;}
   if(open.length)startWindow(pick(open));else S.next=10;
@@ -919,7 +1030,7 @@ function leaveHouse(){
 function updateSanta(dt){
   const s=S.in;if(!s)return;
   s.age+=dt;
-  const t=G.t,speed=1.0+t*.62;
+  const t=G.t,speed=(1.0+t*.62)*(G.blessed?.78:1);
   const dp=Math.hypot(santa.position.x-P.x,santa.position.z-P.z);
   if(!H.on){
     const seen=seesModel(santa);
@@ -985,7 +1096,7 @@ function update(dt){
   /* clock */
   const hh=Math.floor(G.t),mm=Math.floor((G.t-hh)*60);
   el.clock.textContent=(hh===0?12:hh)+':'+(mm<10?'0':'')+mm+' AM';
-  if(G.t>=6){finish('dawn');return;}
+  if(G.t>=6){finish(G.blessed?'morning':'dawn');return;}
   const k=clamp(G.t/6,0,1);
 
   /* player movement */
@@ -1000,7 +1111,7 @@ function update(dt){
       mx/=Math.max(1,l);mz/=Math.max(1,l);
       P.sprint=!!(keys.ShiftLeft||keys.ShiftRight);
       const sp=(P.sprint?4.6:2.8)*dt;
-      const c=collide(P.x+(fx*mz+rx*mx)*sp,P.z+(fz*mz+rz*mx)*sp,.35);P.x=c.x;P.z=c.z;
+      const c=collide(P.x+(fx*mz+rx*mx)*sp,P.z+(fz*mz+rz*mx)*sp,.45);P.x=c.x;P.z=c.z;
       P.bob+=dt*(P.sprint?11:7.5);
       G.stepT-=dt;if(G.stepT<=0){SFX.step(null,P.sprint?.5:.28);G.stepT=P.sprint?.3:.46;}
     }
@@ -1011,8 +1122,8 @@ function update(dt){
     if(H.lock>0){H.lock-=dt;H.hold=false;}
     else if(keys.Space||touch.hold){H.hold=true;}else H.hold=false;
     if(H.hold){H.breath-=dt;if(H.breath<=0){H.breath=0;H.hold=false;H.lock=2.4;SFX.gasp();if(S.in)S.in.det+=1.1;say('You gasp. It echoes.','',2);}}
-    else H.breath=Math.min(5,H.breath+dt*(H.lock>0?.7:1.4));
-    el.breath.style.width=(H.breath/5*100)+'%';
+    else H.breath=Math.min(G.breathMax,H.breath+dt*(H.lock>0?.7:1.4));
+    el.breath.style.width=(H.breath/G.breathMax*100)+'%';
     if(S.mode==='inside'&&Math.random()<dt*2)SFX.heart(.15);
   }
 
@@ -1027,12 +1138,12 @@ function update(dt){
   if(G.fuel<22&&Math.random()<dt*.3)say('The fire is dying.','',2);
   el.fire.style.width=G.fuel+'%';el.warm.style.width=G.warmth+'%';
   el.fire.style.background=G.fuel<25?'#c4161e':'#d9a441';
-  el.items.textContent='LOGS '+G.logs+'/3';
+  el.items.textContent='LOGS '+G.logs+'/3'+(G.orn?'  ORN '+G.orn:'')+(G.planks?'  PLANK '+G.planks:'')+(G.starHave&&!G.starPlaced?'  STAR':'');
   el.frost.style.opacity=clamp((60-G.warmth)/60,0,.85)+(G.broken?.08:0);
   if(G.fuel<=0&&G.deadT>7&&S.mode==='away'){enterHouse({name:null},{x:0,z:-4.6});say('Something heavy drops down the chimney.','santa',3.4);}
 
   /* tree lights */
-  if(G.treeOn){G.nextTreeFail-=dt;if(G.nextTreeFail<=0){G.treeOn=false;SFX.spark();say('The tree lights pop and go dark.','',2.6);G.nextTreeFail=rnd(40,70);}}
+  if(G.treeOn&&!G.blessed){G.nextTreeFail-=dt;if(G.nextTreeFail<=0){G.treeOn=false;SFX.spark();say('The tree lights pop and go dark.','',2.6);G.nextTreeFail=rnd(40,70);}}
   else G.treeOffT+=dt;
   /* random events */
   G.nextBlack-=dt;
@@ -1053,7 +1164,7 @@ function update(dt){
     const seen=seesModel(winSanta);
     S.tapT-=dt;
     if(seen){S.stare+=dt;S.prog=Math.max(0,S.prog-dt*.5);if(S.stare>3.4){endWindow(true);}}
-    else{S.stare=0;S.prog+=dt*(.55+k*.45+(G.treeOn?0:.35));if(S.tapT<=0){SFX.tap(w.glass);S.tapT=rnd(1.4,2.4);}}
+    else{S.stare=0;S.prog+=dt*(.55+k*.45+(G.treeOn?0:.35))*(G.blessed?.6:1);if(S.tapT<=0){SFX.tap(w.glass);S.tapT=rnd(1.4,2.4);}}
     if(S.prog>=7&&S.mode==='window'){
       SFX.glass(w.glass);w.broken=true;G.broken++;w.glassMesh.visible=false;w.gm.opacity=0;
       enterHouse(w);
@@ -1116,9 +1227,9 @@ function visuals(dt){
   moonL.intensity=.35*(G.black>0?.4:1);
   /* tree */
   const ton=G.treeOn&&G.black<=0;
-  treeLight.intensity=ton?1.1*(1-k*.3)*(1+Math.sin(tm*3)*.05):0;treeLight2.intensity=ton?.5:0;
+  treeLight.intensity=ton?(G.blessed?1.9:1.1)*(1-k*(G.blessed?.08:.3))*(1+Math.sin(tm*3)*.05):0;treeLight2.intensity=ton?.5:0;
   bulbs.forEach((b,i)=>{b.visible=ton&&(((Math.floor(tm*2+i*.7)%3)||k<.6)!==0||k<.3);});
-  star.visible=ton;
+  star.visible=ton&&G.starPlaced;
   /* world mood */
   scene.fog.color.setRGB(lerp(.04,.1,k)*(1-k*.3),.04*(1-k*.6),.07*(1-k*.7));
   scene.fog.near=lerp(4,1.6,k);scene.fog.far=lerp(32,16,k);
@@ -1151,6 +1262,7 @@ function visuals(dt){
   }
   stockings.forEach((s,i)=>{s.rotation.z=Math.sin(tm*1.4+i)*.04*(1+k*2);});
   star.rotation.y=tm;
+  QI.forEach(q=>{if(q.mesh.visible&&q.kind!=='plank'){q.mesh.rotation.y+=dt*1.6;q.mesh.position.y=q.base+Math.sin(tm*2+q.ph)*.025;}});
   /* snow */
   const fp=flakeGeo.attributes.position.array;
   for(let i=0;i<FLAKES;i++){fp[i*3+1]-=dt*(.7+(i%5)*.15);fp[i*3]+=Math.sin(tm+i)*dt*.2*(1+k*2);if(fp[i*3+1]<0)fp[i*3+1]=9;}
@@ -1161,6 +1273,7 @@ function visuals(dt){
 
 /* ============ prompt ============ */
 function hudUpdate(dt){
+  objUpdate();
   if(noticeT>0){noticeT-=dt;if(noticeT<=0)el.notice.style.opacity=0;}
   if(subT>0){subT-=dt;if(subT<=0){el.subs.textContent='';el.subs.className='';}}
   let txt='';
@@ -1263,8 +1376,9 @@ function frame(){
   if(J.on)drawJump(dt);
   renderer.render(scene,camera);
 }
+scene.traverse(o=>{if(o.isMesh&&o.geometry&&(o.geometry.type==='PlaneGeometry'||o.geometry.type==='CircleGeometry')){const y=o.position.y;if(y>.005&&y<WH-.01){const m=o.material;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;}}});
 reset();G.state='menu';
-window.__TLCE={G,S,P,H,finish,startGame};
+window.__TLCE={G,S,P,H,finish,startGame,QI,WINS,camera};
 frame();
 })();
 </script>
