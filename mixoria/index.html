@@ -1,0 +1,1895 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d1426"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232a1b52%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230b6a68%22/%3E%3C/linearGradient%3E%3CclipPath%20id%3D%22a%22%3E%3Ccircle%20cx%3D%22195%22%20cy%3D%22275%22%20r%3D%22125%22/%3E%3C/clipPath%3E%3C/defs%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%22195%22%20cy%3D%22275%22%20r%3D%22125%22%20fill%3D%22%2338e4c6%22/%3E%3Ccircle%20cx%3D%22317%22%20cy%3D%22275%22%20r%3D%22125%22%20fill%3D%22%23ff5c93%22/%3E%3Ccircle%20cx%3D%22317%22%20cy%3D%22275%22%20r%3D%22125%22%20fill%3D%22%23ffc857%22%20clip-path%3D%22url%28%23a%29%22/%3E%3Cpath%20d%3D%22M256%2070l16%2046%2046%2016-46%2016-16%2046-16-46-46-16%2046-16z%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E"><title>MIXORIA</title>
+<style>
+:root{--bg:#0d1426;--panel:#16203a;--ink:#eaf1ff;--mute:#8d9bbd;--a:#38e4c6;--b:#ff5c93;--c:#ffc857}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+body{background:radial-gradient(120% 80% at 85% 0,#2a1b52,transparent 55%),radial-gradient(100% 70% at 0 100%,#0b4a52,transparent 55%),var(--bg)}
+section{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.hide{display:none!important}
+#menu{align-items:center;justify-content:center;gap:12px;text-align:center}
+h1{font-size:clamp(44px,13vw,86px);letter-spacing:.12em;margin:0;background:linear-gradient(90deg,var(--a),var(--c),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent;animation:fl 4s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-6px)}}
+.sub{color:var(--mute);margin:0 0 16px;font-size:18px}
+.btn{border:0;border-radius:18px;padding:16px 28px;font-weight:700;font-size:20px;font-family:inherit;color:#06101f;cursor:pointer;min-width:250px;transition:transform .15s}
+.btn:active{transform:scale(.96)}.b1{background:linear-gradient(135deg,var(--a),#7cf2a6)}.b2{background:linear-gradient(135deg,var(--b),var(--c))}
+.b3{background:#ffffff1a;color:var(--ink);padding:10px 16px;font-size:15px;min-width:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#bar{display:flex;align-items:center;gap:8px;padding:8px 10px}#bar b{flex:1;text-align:center}
+#dx{padding:8px 14px;text-align:center;background:#ffffff10}#dx h2{margin:0;font-size:18px;letter-spacing:.06em}
+#pg{height:8px;border-radius:8px;background:#ffffff1f;margin:6px auto 2px;max-width:420px;overflow:hidden}#pg i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--c));transition:width .5s}
+#ws{flex:1;overflow:hidden;position:relative;touch-action:none;min-height:0;background-image:radial-gradient(#ffffff17 1.2px,transparent 1.5px);background-size:28px 28px}
+#sf{position:absolute;inset:0}
+#sf:empty::before{content:attr(data-hint);display:block;padding:40px 24px;color:var(--mute);max-width:360px}
+.tile{position:absolute;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:14px;background:#ffffff1f;border:2px solid hsl(var(--h) 85% 68%);box-shadow:0 6px 16px #0006;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;font-weight:700;white-space:nowrap;z-index:2}
+.tile span:first-child{font-size:24px}
+.tile.hot{box-shadow:0 0 0 4px var(--c),0 0 26px var(--c)}.tile.drag{transform:scale(1.08);pointer-events:none}.tile.del{opacity:.45;transform:scale(.85)}#trash.hot{background:var(--b);color:#fff;transform:scale(1.2)}
+.tile.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+.tile.pop{animation:pp .5s}@keyframes pp{0%{transform:scale(.1)}70%{transform:scale(1.25)}}
+#tray{flex:none;background:#0a1020ee;border-top:1px solid #ffffff22;border-radius:22px 22px 0 0;display:flex;flex-direction:column;padding:10px 10px calc(14px + env(safe-area-inset-bottom))}
+#q{width:100%;padding:10px 14px;border-radius:12px;border:0;background:#ffffff16;color:var(--ink);font-size:16px;margin-bottom:8px;font-family:inherit}
+#list{flex:none;padding-bottom:4px;scrollbar-width:none;display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,min-content);gap:8px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;align-content:start;justify-content:start}#list .tile{position:static;touch-action:pan-x;cursor:grab}
+#mod{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.card{background:var(--panel);border-radius:24px;padding:22px;max-width:480px;width:100%;max-height:88%;overflow:auto;text-align:center}
+.card h2{margin:0 0 10px}.card p{color:var(--mute)}.big{font-size:84px;animation:pp .7s}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:12px 0}
+.cell{padding:8px 4px;border-radius:12px;background:#ffffff12;font-size:11px}.cell i{display:block;font-style:normal;font-size:26px}.off{opacity:.35}
+.p{position:fixed;pointer-events:none;z-index:99;font-size:24px;animation:fy 1s ease-out forwards}
+@keyframes fy{to{transform:translate(var(--x),var(--y)) scale(.4) rotate(360deg);opacity:0}}
+#toast{position:fixed;top:16%;left:50%;transform:translateX(-50%);z-index:60;padding:12px 22px;border-radius:30px;background:linear-gradient(135deg,var(--a),var(--c));color:#06101f;font-weight:700;pointer-events:none;opacity:0;white-space:nowrap}
+#toast.on{animation:ts 2.2s}@keyframes ts{10%,80%{opacity:1;transform:translateX(-50%) scale(1.08)}100%{opacity:0}}
+#toast.rare{background:linear-gradient(135deg,var(--b),var(--c));box-shadow:0 0 40px var(--c)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#bg{position:absolute;inset:0;width:100%;height:100%;z-index:0}#menu>*:not(#bg){position:relative;z-index:1}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+.fxbox{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#050a18dd;pointer-events:auto;cursor:pointer;animation:fxi .25s both;padding:20px}@keyframes fxi{from{opacity:0}}
+@keyframes fxo{0%,75%{opacity:1}100%{opacity:0}}
+.flash{position:absolute;inset:0;background:radial-gradient(circle,#ffffffaa 0,#fff0 60%);animation:fl2 .8s forwards}.rare .flash{background:radial-gradient(circle,#ffd86bdd 0,#ff5c9366 45%,#0000 70%)}
+@keyframes fl2{from{opacity:1}to{opacity:0}}
+.ring{position:absolute;width:80px;height:80px;border:5px solid var(--c);border-radius:50%;animation:rg 1s ease-out forwards}.ring.r2{border-color:var(--a);animation-delay:.15s}.ring.r3{border-color:var(--b);animation-delay:.3s}
+@keyframes rg{from{transform:scale(.2);opacity:1}to{transform:scale(10);opacity:0}}
+.fxe{font-size:110px;animation:fe 1.2s cubic-bezier(.2,1.6,.4,1) both;filter:drop-shadow(0 0 30px var(--c))}.rare .fxe{font-size:140px}
+@keyframes fe{0%{transform:scale(0) rotate(-40deg)}60%{transform:scale(1.35) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+.fxn{margin-top:6px;text-align:center;font-size:13px;letter-spacing:.25em;color:var(--c);animation:fe .8s .2s both}.fxn b{display:block;font-size:34px;letter-spacing:.04em;color:#fff;text-shadow:0 0 20px var(--b)}
+body.shk{animation:sk .4s}@keyframes sk{20%{transform:translate(-6px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-3px,-2px)}80%{transform:translate(3px,2px)}}
+.cf{position:fixed;pointer-events:none;z-index:99;width:9px;height:14px;border-radius:2px;animation:fy 1.2s ease-out forwards}
+.fxd{max-width:320px;text-align:center;margin-top:12px;color:#d6e4ff;font-size:18px;animation:fe .8s .35s both}
+.fxr{margin-top:10px;padding:5px 14px;border-radius:20px;background:#ffffff1a;font-size:13px;color:var(--a);animation:fe .8s .5s both}
+.fxt{margin-top:26px;font-size:12px;letter-spacing:.25em;color:var(--mute);animation:bl 1.4s infinite}@keyframes bl{50%{opacity:.25}}
+.cell{cursor:pointer}.cell small{display:block;color:var(--mute);font-size:10px;margin-top:2px}
+.arow{display:flex;gap:12px;align-items:center;text-align:left;padding:9px 12px;border-radius:14px;background:#ffffff12;margin:6px 0}.arow i{font-style:normal;font-size:28px}.arow small{display:block;color:var(--mute)}.arow.off{opacity:.4}
+.card>.btn:last-child{position:sticky;bottom:0;margin-top:12px;box-shadow:0 -14px 14px var(--panel)}.card{padding-bottom:14px}
+#list::-webkit-scrollbar{display:none}
+</style></head><body>
+<section id="menu"><h1>MIXORIA</h1><p class="sub">Combine. Experiment. Discover.</p>
+<button class="btn b1" onclick="startFree()">Free Mode</button><button class="btn b2" onclick="startDX(0)">Find Mode</button>
+<p id="mc" class="sub" style="margin:10px 0 0"></p>
+<div class="row"><button class="b3 btn" id="db" onclick="startDX(1)">Daily challenge</button><button class="b3 btn" onclick="showStats()">Stats</button><button class="b3 btn" onclick="showAch()">🏆 Achievements</button><button class="b3 btn" onclick="showSettings()">Settings</button></div></section>
+<section id="game" class="hide"><div id="bar"><button class="b3 btn" onclick="home()">‹ Menu</button><b id="mode"></b><button class="b3 btn" onclick="showCol()">📚 <span id="cnt"></span></button><button class="b3 btn" id="trash" title="Drag items here to trash them">🗑️</button><button class="b3 btn" onclick="clearWs()" title="Clear workspace">🧹</button></div>
+<div id="dx" class="hide"><h2>YOUR MISSION &nbsp; DISCOVER: ???</h2><div id="pg"><i></i></div><small id="dxs"></small></div>
+<div id="ws"><div id="sf" data-hint="Tap an item below to add it here, then drag one item onto another to combine them. Drag an item back to the tray to remove it."></div></div>
+<div id="tray"><input id="q" placeholder="Search discovered items…" oninput="renderTray()"><div id="list"></div></div></section>
+<div id="mod" class="hide" onclick="if(event.target===this)closeMod()"></div><div id="toast"></div><div id="fx"></div>
+<script>
+// ===== MIXORIA DATABASE =====
+// ITEMS: "emoji|Name" per line (append ! for a RARE item). id = lowercase name without spaces.
+// RECIPES: "idA+idB=result" per line (order doesn't matter). Add lines to expand the game.
+const ITEMS=`💧|Water
+🔥|Fire
+🌍|Earth
+💨|Air
+♨️|Steam
+🟤|Mud
+🫧|Bubble
+🟧|Lava
+⚡|Energy
+🌫️|Dust
+🌬️|Wind
+💦|Puddle
+🗜️|Pressure
+🥵|Heat
+☁️|Cloud
+🌧️|Rain
+🪨|Stone
+🔩|Metal
+🟨|Sand
+🥃|Glass
+⛰️|Mountain
+🌋|Volcano
+🌱|Plant
+🌳|Tree
+🌿|Grass
+🌤️|Sky
+☀️|Sun
+🌙|Moon
+⭐|Star
+🌅|Day
+🌃|Night
+🌌|Space
+🪐|Planet
+🌠|Galaxy!
+✨|Constellation!
+☄️|Comet!
+🌊|Sea
+🌎|Ocean
+🏞️|Lake
+🪷|Pond
+🚣|River
+🚿|Waterfall
+🧊|Ice
+❄️|Snow
+🏔️|Glacier
+⛈️|Storm
+🌩️|Lightning
+🔊|Thunder
+🌪️|Tornado
+🌀|Hurricane!
+🌈|Rainbow
+🌁|Fog
+💭|Smoke
+🌑|Ash
+⛲|Geyser
+🏄|Wave
+🌗|Tide
+🫨|Earthquake
+🌊|Tsunami!
+🧂|Salt
+🧬|Life
+🦠|Bacteria
+🟢|Algae
+🪸|Coral
+🐟|Fish
+🐋|Whale
+🪱|Worm
+🐦|Bird
+🦎|Lizard
+🥚|Egg
+🐔|Chicken
+🐸|Frog
+🐢|Turtle
+🐾|Animal
+🟩|Field
+🐄|Cow
+🐴|Horse
+🐖|Pig
+🐑|Sheep
+🐺|Wolf
+🐕|Dog
+🐱|Cat
+🐭|Mouse
+🦇|Bat
+🐝|Bee
+🦋|Butterfly
+🐍|Snake
+🐜|Ant
+🐻|Bear
+🦌|Deer
+🦉|Owl
+🦅|Eagle
+🐧|Penguin
+🦆|Duck
+🦜|Parrot
+🐒|Monkey
+🐫|Camel
+🐻‍❄️|Polar Bear
+🐘|Elephant
+🦖|Dinosaur!
+🦴|Fossil
+🛢️|Oil
+🧴|Plastic
+🐉|Dragon!
+🔥|Phoenix!
+🌕|Werewolf!
+🦍|Yeti!
+🧑|Human
+👶|Baby
+❤️|Love
+🧑‍🌾|Farmer
+🎣|Fisherman
+🏴‍☠️|Pirate
+👨‍🚀|Astronaut
+🧙|Wizard!
+🤺|Knight
+🧟|Zombie
+👻|Ghost
+🧛|Vampire
+🏺|Mummy
+😇|Angel!
+😈|Demon!
+🧜|Mermaid!
+⛄|Snowman
+💀|Skeleton
+🏠|House
+🏙️|City
+🏘️|Village
+🏰|Castle
+🚜|Farm
+🌷|Garden
+🌸|Flower
+🗼|Tower
+🚧|Wall
+🧱|Brick
+🟫|Clay
+🔦|Lighthouse
+🔄|Windmill
+🌉|Bridge
+🏝️|Island
+🏖️|Beach
+🏜️|Desert
+🌴|Jungle
+🥥|Oasis
+🌵|Cactus
+🔺|Pyramid
+🌲|Forest
+🐊|Swamp
+🪟|Window
+🚪|Door
+🏦|Bank
+🛞|Wheel
+⚙️|Engine
+🚗|Car
+🚂|Train
+🚲|Bicycle
+⛵|Boat
+🚢|Ship
+🤿|Submarine
+✈️|Plane
+🚁|Helicopter
+🚀|Rocket
+🛰️|Satellite
+👽|Alien!
+🛸|UFO!
+🕳️|Black Hole!
+🔌|Electricity
+💡|Light Bulb
+💻|Computer
+🌐|Internet
+📱|Phone
+🤖|Robot
+🧠|AI!
+📷|Camera
+📺|TV
+📻|Radio
+🔴|Laser!
+🔆|Light
+🪞|Mirror
+🕰️|Clock
+⏳|Time
+🔭|Telescope
+🔬|Microscope
+👓|Glasses
+🔨|Tool
+🔪|Knife
+⚔️|Sword
+🛡️|Shield
+🪓|Axe
+🪵|Wood
+📄|Paper
+📖|Book
+🧐|Idea
+🎓|Knowledge
+✨|Magic!
+🦄|Unicorn!
+🧚|Fairy!
+🎵|Music
+😄|Joy
+☮️|Peace!
+💤|Dream
+🎸|Guitar
+🎹|Piano
+🥇|Gold
+💵|Money
+💍|Ring
+👑|Crown
+💎|Diamond!
+⚫|Coal
+🏕️|Campfire
+🎆|Firework
+🪙|Treasure!
+🌰|Seed
+🌾|Wheat
+🥣|Flour
+🫓|Dough
+🍞|Bread
+🎂|Cake
+🍪|Cookie
+🍬|Sugar
+🍭|Candy
+🍫|Chocolate
+🥛|Milk
+🧀|Cheese
+🧈|Butter
+🍕|Pizza
+🥩|Meat
+🍔|Hamburger
+🍳|Omelet
+🍦|Ice Cream
+🍎|Fruit
+🧃|Juice
+🍷|Wine
+🍺|Beer
+☕|Coffee
+🍵|Tea
+🍯|Honey
+🧶|Wool
+👜|Leather
+👟|Shoe
+🧥|Sweater
+☂️|Umbrella
+🦇|Batman!|Dark, brooding, and very fond of capes.
+🧣|Cape|Makes anyone look 40% cooler.
+🦸|Superman!|Faster than a speeding... everything.
+🕸️|Web|Sticky architecture by eight-legged builders.
+🕷️|Spider|Eight legs, zero chill.
+🧗|Spiderman!|Your friendly neighborhood wall-crawler.
+🦾|Iron Man!|Genius, billionaire, tin-can enthusiast.
+🌒|Shadow|It follows you everywhere. Rude.
+🥷|Ninja|You never saw it coming.
+🥋|Samurai!|Honor, discipline, and very sharp swords.
+🦿|Cyborg|Half human, half upgrade.
+🎁|Gift|What's inside? Shake it and see!
+🎅|Santa!|Ho ho ho! Cookies, please.
+🫎|Reindeer|Fast flyers with questionable navigation.
+🎄|Christmas|Lights, presents, and eggnog.
+🤠|Cowboy|Yeehaw! Giddy-up, partner.
+🤡|Clown|Honk honk! Squirting flower included.
+🧑‍🔬|Scientist|Science! It works, bleep bloop.
+💊|Medicine|Tastes bad, works great.
+🧑‍⚕️|Doctor|Take two of these and call me.
+🏥|Hospital|Where the helpers heal people.
+🤴|King|Wears the crown, loses the remote.
+👸|Queen|Rules with grace and sass.
+🏫|School|Where you learn things (and snack).
+🦹|Thief|Sneaky fingers, nimble toes.
+🦮|Robot Dog|Fetches. Never sheds. Needs a charge.
+🧟‍♂️|Frankenstein!|It's alive!... again.
+🏇|Centaur|Half human, half horse, all gallop.
+🪔|Lamp|Rub it the right way.
+🧞|Genie!|Three wishes, no refunds.
+🧌|Troll|Lives under bridges and in comment sections.
+👹|Giant|Fee fi fo fum!
+🧝|Elf|Pointy ears, perfect aim.
+🧔|Dwarf|Short, stout, and loves digging.
+🧹|Broom|Great for sweeping and flying.
+🧙‍♀️|Witch|Cackles, cauldrons, and cats.
+🪰|Dragonfly|A little dragon, minus the fire.
+🪽|Pegasus!|Wings plus hooves equals fabulous.
+🦁|Lion|King of the jungle. Mostly nap king.
+🐅|Tiger|Stripes: bold, beautiful, and slightly scary.
+🪶|Griffin!|Eagle up front, lion in back.
+🗿|Sphinx|Asks riddles. Dislikes wrong answers.
+🐙|Octopus|Eight arms, zero hugs missed.
+🦑|Kraken!|Release the... you know.
+🦈|Shark|Dun dun... dun dun...
+🪼|Jellyfish|A squishy, see-through sting-cloud.
+🦀|Crab|Sideways is a lifestyle.
+🐬|Dolphin|Smart, playful, and thanks for all the fish.
+🐠|Seahorse|Dads carry the babies here.
+🌟|Starfish|Five arms, all points.
+🦞|Lobster|Red, bold, and pinchy.
+🍚|Rice|Tiny grains, big appetite.
+🍣|Sushi|Fish and rice rolling in style.
+🦂|Scorpion|A tiny tank with a stinger.
+🥕|Carrot|Crunchy and eye-friendly.
+🐰|Rabbit|Hop hop hop!
+🐿️|Squirrel|Nuts about nuts.
+🦊|Fox|Clever, quick, and very orange.
+🦍|Gorilla|Gentle giant with great biceps.
+🎋|Bamboo|Grows fast, stands tall.
+🐼|Panda|Bamboo, naps, repeat.
+🍗|Fried Chicken|Crispy, golden, finger-lickin'.
+🥓|Bacon|Sizzle makes everything better.
+🍖|Sausage|Link by link, it's delicious.
+🌭|Hot Dog|A sausage in a bun. Mustard optional.
+🥪|Sandwich|Two slices of happiness.
+🥯|Toast|Crunchy bread with big dreams.
+🥔|Potato|Humble, versatile, loves butter.
+🍟|Fries|Salty, crispy, always gone too soon.
+🍿|Popcorn|Pop pop pop! Movie night!
+🥞|Pancake|Stack 'em high and add syrup.
+🍩|Donut|A hole lot of tasty.
+🥧|Pie|As easy as... well, you know.
+🫙|Jam|Sweet fruit in a jar.
+🍝|Pasta|Carb-loading champion.
+🍲|Soup|Warm, soothing, and slurpable.
+🥗|Salad|Leaves with ambition.
+🍜|Ramen|Slurp-worthy noodle bowl.
+🍰|Cheesecake|Fancy cheese cake. Yes please.
+🎃|Pumpkin|Orange, round, and carve-able.
+🕯️|Halloween|Spooky, sweet, and candy-filled.
+🥤|Latte|Coffee with milk, hugs included.
+🧋|Milkshake|It brings all the boys to the yard.
+🍋|Lemon|Sour, but sunny.
+🍹|Lemonade|When life gives you lemons...
+🍌|Banana|A monkey's favorite phone.
+🍸|Cocktail|Shaken, not stirred.
+🍾|Champagne|Pop! Celebration time.
+🎮|Video Game|Just one more level.
+🕹️|Gamer|Eyes red, skills red-hot.
+🐶|Doge|Such discovery. Very wow.
+😸|Keyboard Cat|Plays the song of your people.
+😂|Meme|Sharing is caring (or just LOL).
+🤳|Selfie|Duck face optional.
+👨‍💻|Hacker|Types very fast in a dark room.
+🧫|Virus|Tiny, nasty, and uninvited.
+📶|WiFi|Invisible magic that you pay for.
+📧|Email|You've got mail!
+🛩️|Drone|A tiny helicopter with a camera.
+🚀|Spaceship|Zoom! To the stars!
+🔴|Mars|Red, dusty, and next on the list.
+🪐|Saturn|Show-off with rings.
+🟠|Jupiter|Biggest planet, biggest storm.
+👣|Moonwalk|One small step for a dance move.
+🏗️|Space Station|Home sweet orbit.
+⏪|Time Machine!|Back to the... yesterday?
+🧑‍🎤|Rock Star|Guitars, glitter, and attitude.
+🎧|DJ|Drop the beat!
+🎤|Concert|Hands up, phones out.
+🎬|Movie|Lights, camera, action!
+🎭|Actor|Plays everyone but themselves.
+🎞️|Cinema|Big screen, bigger popcorn.
+🛏️|Bed|Best place on Earth.
+😴|Sleep|Zzzzzzz...
+🍄|Mushroom|Fun-gi to be around.
+🪴|Moss|Soft green carpet for rocks.
+🌹|Rose|Red, romantic, and thorny.
+🌻|Sunflower|Always looking on the bright side.
+⛏️|Cave|Dark, damp, and echo-ey.
+💠|Crystal|Shiny, sparkly, and mysterious.
+🔮|Crystal Ball|Cloudy future, clear glass.
+🌼|Meadow|A pretty field of flowers.
+🌇|Sunset|The sky showing off.
+🌄|Sunrise|Early bird special.
+💚|Aurora|Dancing green lights up north.
+🌘|Eclipse|The moon photobombs the sun.
+💥|Explosion|BOOM! Stand back!
+🌨️|Blizzard|Whiteout! Stay in.
+🏂|Avalanche|Snow on the move. Run!
+🐣|Spring|Hello, flowers and chicks!
+⛱️|Summer|Sun, sand, and sunscreen.
+🍂|Autumn|Leaves are falling, falling...
+🥶|Winter|Brrr! Hot cocoa time.
+🥁|Drum|Bang a rhythm!
+🎺|Trumpet|Toot toot!
+🤘|Band|Rock on!
+🏀|Ball|Bouncy, round, and fun.
+⚽|Soccer|The beautiful game.
+🏆|Trophy|Number one!
+🧵|Cotton|Fluffy plant clouds.
+👕|Shirt|Casual and comfy.
+🕶️|Sunglasses|Instantly 100% cooler.
+🚌|Bus|The wheels go round and round.
+🚕|Taxi|Beep! Where to?
+🚒|Fire Truck|Rescue on wheels.
+🏍️|Motorcycle|Vroom vroom, wind in hair.
+🚜|Tractor|The farm's favorite vroom.
+🛹|Skateboard|Ollie up!
+🛷|Sled|Downhill, fast!
+🎢|Roller Coaster|Hands up! Scream if you want to go faster!
+🎡|Ferris Wheel|Round and round with a view.
+🛫|Airport|Where adventures take off.
+🏭|Factory|Chug chug, smoke smoke.
+🏢|Skyscraper|Tall enough to tickle clouds.
+📚|Library|Shhh! Books everywhere.
+🏛️|Museum|Old stuff, looked at with respect.
+🦓|Zoo|Wild animals, wild fun.
+🎪|Circus|Step right up!
+🛝|Park|Slides, swings, and sunshine.
+🎠|Theme Park|Rides, snacks, and screams.
+🗽|Statue|Stands there, looking important.
+🧔‍♂️|Caveman|Ooga booga! Fire good.
+🛶|Viking|Horned helmets are a myth, sorry.
+🦣|Mammoth|A hairy elephant from the Ice Age.
+🗡️|Excalibur!|Pull it from the stone!
+🟥|Philosopher Stone!|Turns lead to gold. Probably.
+🧪|Potion|Bubble, bubble, toil and trouble.
+🪄|Wand|Point and say the magic word.
+📕|Spellbook|Not for casual reading.
+🪁|Flying Carpet|A magic ride, no seatbelt needed.
+🕊️|Heaven|Fluffy clouds and peace.
+👺|Hell|A very hot place, apparently.
+☠️|Reaper|Doesn't do small talk.
+🏚️|Haunted House|Creaky, spooky, and full of boo.
+👾|Martian|Greetings, Earthling!
+🦕|Godzilla!|Stomp! Smash! ROAR!
+🦍|King Kong!|Big ape, bigger city.
+📜|Story|Once upon a time...
+🐲|Nessie|Splash! Is that a monster?
+🛁|Rubber Duck|Bath time buddy.
+🧸|Teddy Bear|The best hug you'll ever get.
+🪆|Doll|Small, quiet, and a little creepy.
+🟦|Toy Brick|Ouch! Stepped on one.
+🎲|Toy|Fun for all ages.
+🐷|Flying Pig|When pigs fly. Today's the day!
+🐈|CatDog|Meow-woof! Don't ask how.
+💸|Money Tree|Wouldn't that be nice?
+🫕|Pot of Gold|End of the rainbow prize.
+🎩|Leprechaun!|Cheeky, lucky, and quick-footed.
+🍀|Clover|One lucky leaf.
+💒|Wedding|Love, cake, and awkward dancing.
+🥳|Party|Confetti time!
+🎈|Balloon|Floats up, up, and away!
+🎉|Birthday|One more year of awesome.
+😢|Tear|A salty little raindrop.
+☕|Hot Chocolate|Marshmallows are mandatory.
+🧟|Zombie Dog|Good boy... a little braindead.
+🐱‍🚀|Space Cat|Cats in space. Obviously.
+🥚|Dragon Egg|Don't drop it!
+💫|Laser Sword!|Bzzzzmmmm. Fwoom.
+🚢|Pirate Ship|Yo ho ho! A pirate's life for me.
+🗺️|Treasure Map|X marks the spot!
+🦶|Bigfoot|Blurry photos, big feet.
+🪨|Stonehenge|Giants' game of dominoes.
+🔱|Atlantis!|The city that sank in style.
+🍃|Leaf|The tree's tiny solar panel.
+🌿|Seaweed|Ocean salad, free of charge.
+🦪|Oyster|Hides pearls like a secret.
+⚪|Pearl|Made from one very annoying sand grain.
+🏖️|Sandcastle|Doomed by the tide, loved anyway.
+🐚|Seashell|Hold it to your ear!
+🏜️|Quicksand|Slow, sinky, and dramatic.
+🪨|Cliff|Great views, terrible railings.
+🗻|Hill|A mountain on a diet.
+🧊|Frost|Winter's artwork on the window.
+❄️|Snowflake|Every one is a tiny masterpiece.
+🧊|Icicle|A pointy ice stalactite. Don't lick.
+🛖|Igloo|A house built of snow bricks.
+🔥|Fireplace|The coziest corner of the house.
+🟡|Wax|Bees' building material.
+🕯️|Candle|Makes dinner romantic.
+⚫|Obsidian|Volcano glass, sharper than a razor.
+🌋|Magma|Lava before it leaves home.
+♦️|Ruby|Red, rare, and royal.
+💚|Emerald|Green gem fit for a wizard.
+🔷|Sapphire|Deep blue and very fancy.
+🥈|Silver|Second place metal, first place shine.
+🏗️|Steel|Metal that hit the gym.
+🔋|Battery|Pocket-sized lightning.
+🧲|Magnet|Attracts metal and attention.
+🧭|Compass|Never lost, as long as it works.
+🗺️|Map|Shows where the X is.
+🦒|Giraffe|Tall, spotty, and very serious about leaves.
+🦓|Zebra|A horse in pajamas.
+🦛|Hippo|Looks cute, acts grumpy.
+🦘|Kangaroo|Boing! Packed for travel.
+🐨|Koala|Sleeps 20 hours a day. Goals.
+🦥|Sloth|Slow-motion legend.
+🐹|Hamster|Runs 100 miles, goes nowhere.
+🐂|Bull|Sees red. Probably just annoyed.
+🐐|Goat|Eats anything, climbs everything.
+🦙|Llama|Fluffy, fabulous, and a bit spitty.
+🦩|Flamingo|Stands on one leg for style.
+🦚|Peacock|The ultimate show-off.
+🦢|Swan|Elegant above, paddling below.
+🕊️|Dove|Delivers peace by air.
+🐦‍⬛|Crow|Smart, shiny-obsessed, and loud.
+🐦|Hummingbird|Wings go brrrr.
+🐌|Snail|Carries its house everywhere.
+🐞|Ladybug|Spotty and lucky.
+🦟|Mosquito|Bzzz. Why always you?
+🐛|Caterpillar|Eats everything before its glow-up.
+🪲|Beetle|Armored and adorable.
+🦗|Cricket|The night's tiny musician.
+✨|Firefly|A little lantern with wings.
+🦭|Seal|Clap clap! Fish please.
+🦫|Beaver|Master builder of dams.
+🦤|Dodo!|Gone, but never forgotten.
+🦅|Pterodactyl|Dino with wings and attitude.
+🐳|Narwhal|The unicorn of the sea.
+🐋|Orca|The ocean's black-and-white boss.
+🦁|Chimera!|Lion, snake... and a headache.
+🐍|Hydra!|Cut one head, get two.
+🐕|Cerberus!|Three heads, one good boy.
+🐂|Minotaur!|Lost in a maze, still scary.
+🐍|Medusa!|Don't look her in the eye.
+🐉|Sea Serpent|A very long, very wet snake.
+🌮|Taco|Taco 'bout delicious.
+🌯|Burrito|A hug wrapped in a tortilla.
+🍅|Tomato|Fruit? Veggie? Delicious either way.
+🍝|Spaghetti|Slurp, twirl, repeat.
+🥘|Lasagna|Layers of happiness.
+🍍|Pineapple|Spiky outside, sweet inside.
+🥥|Coconut|Water, milk, and a hard shell.
+🍓|Strawberry|Seeds on the outside, joy on the inside.
+🍇|Grape|Bunches of tiny juice bombs.
+🍒|Cherry|The cherry on top.
+🍏|Apple|An apple a day...
+🌽|Corn|Rows and rows of golden kernels.
+🧅|Onion|Makes everyone cry equally.
+🧄|Garlic|Vampires hate it, chefs love it.
+🌶️|Chili|Hot hot hot!
+🧇|Waffle|Pancake with a grid of syrup pools.
+🥐|Croissant|Buttery, flaky, magnifique.
+🥨|Pretzel|A salty twist.
+🧁|Cupcake|A tiny cake of joy.
+🍮|Pudding|Wobbly and wonderful.
+🍡|Smores|Campfire sandwich of destiny.
+🥟|Dumpling|A little pocket of deliciousness.
+🍛|Curry|Rice's spicy best friend.
+🥩|Steak|Sizzling and satisfying.
+🍧|Popsicle|Summer on a stick.
+🥤|Smoothie|Fruit, but drinkable.
+🥤|Soda|Bubbly sugar fizz.
+🥃|Whiskey|Aged wheat with attitude.
+🍪|Gingerbread|Cookie house, edible roof.
+🍭|Cotton Candy|A fluffy sugar cloud.
+⛪|Church|Quiet, tall, and echoey.
+🏨|Hotel|Sleep here, leave tiny soaps.
+🍽️|Restaurant|Menu, please!
+🥖|Bakery|Smells like heaven.
+☕|Cafe|Coffee, cake, and Wi-Fi.
+🍻|Pub|Cheers!
+🏟️|Stadium|Where thousands cheer together.
+🛍️|Mall|Shopping, snacks, repeat.
+🛁|Bathtub|Bubbles and thinking time.
+🚇|Tunnel|A hole through a mountain.
+🚇|Subway|The underground express.
+🛣️|Road|Where the car goes.
+🚦|Traffic Light|Red, yellow, green, repeat.
+⚓|Harbor|A parking lot for ships.
+⚓|Anchor|Keeps the boat in place.
+🧱|Dam|Rivers hate it. Beavers love it.
+🌬️|Wind Turbine|Wind-powered electricity.
+☀️|Solar Panel|Sunshine into power.
+⌨️|Keyboard|Clack clack clack.
+🖨️|Printer|Always out of ink.
+🧮|Calculator|Adds up to a good time.
+🕸️|Website|A page on the world wide web.
+📲|App|There's one for everything.
+🥽|VR Headset|Step into another world.
+📍|GPS|Finds you anywhere.
+🚙|Rover|Explores Mars, one dusty step at a time.
+🪨|Asteroid|A space rock on a road trip.
+☄️|Meteor|A shooting star, make a wish!
+💥|Supernova!|A star's explosive finale.
+🌌|Nebula|A star nursery in color.
+🌀|Wormhole!|A shortcut through space-time.
+🧛|Dracula!|Count on him for a bite.
+👑|Pharaoh|Ruler of the Nile.
+👒|Hat|Looks good on any head.
+🪄|Magician|Pick a card, any card.
+🥾|Boots|Made for walking.
+🧣|Scarf|Warm neck hug.
+🧤|Gloves|Cozy fingers.
+👖|Jeans|Pants that go with everything.
+👗|Dress|Twirl-worthy.
+🎒|Backpack|Everything you need, plus snacks.
+🧳|Suitcase|Packed for adventure.
+⌚|Watch|Time on your wrist.
+👛|Wallet|Where money hides.
+🪑|Chair|Take a seat!
+🧼|Soap|Wash those hands.
+🔑|Key|Unlocks the unlockable.
+🔒|Lock|Keeps secrets safe.
+✂️|Scissors|Snip snip!
+🖊️|Pen|Mightier than the sword.
+✏️|Pencil|Erasable genius.
+✉️|Letter|Snail mail, but delivered by bird.
+📰|Newspaper|Yesterday's news, today.
+🖼️|Painting|A masterpiece. Or a doodle.
+🔦|Flashlight|Chases away the dark.
+📅|Calendar|Another day, another square.
+⌛|Hourglass|Time pours down.
+🎻|Violin|Elegant strings.
+🪈|Flute|Sweet, airy tunes.
+🎼|Orchestra|A hundred friends playing together.
+🎤|Singer|Hitting every high note.
+💃|Dance|Wiggle, jiggle, groove.
+🪩|Disco|Boogie fever!
+⛳|Golf|Hit a tiny ball into a tiny hole.
+⚾|Baseball|Strike three!
+🏊|Swimmer|Splish splash.
+🏄|Surfer|Riding the wave.
+⛷️|Skier|Downhill hero.
+🏃|Runner|Always on the go.
+🧩|Puzzle|One piece at a time.
+🪁|Kite|Dancing on the wind.
+🧑‍🍳|Chef|Cooking with passion.
+🧑‍🏫|Teacher|Shaping bright minds.
+🧑‍🎓|Student|A sponge for knowledge.
+🧑‍🎨|Artist|Makes the world prettier.
+🧑‍✈️|Pilot|Your captain speaking.
+🧑‍🚒|Firefighter|Brave and soaking wet.
+👮|Police|Protect and serve.
+👷|Builder|Can we fix it? Yes we can!
+🕵️|Detective|Elementary, my dear.
+❄️|Snowball|Ready for a fight!
+☄️|Fireball|Boom! Hot stuff.
+🥋|Jedi!|May the force be with you.
+😡|Anger|Grr!
+😞|Sadness|A little cloud over the heart.
+😱|Fear|AAAAH!
+🤝|Friendship|The best kind of team.
+👨‍👩‍👧|Family|Love, chaos, and snacks.
+🦉|Wisdom|Comes with age and owls.
+🦁|Courage|Roar through the fear.
+💪|Strength|Flex!
+⚖️|Law|Rules for everyone. Even kings.
+🔍|Magnifying Glass|Makes tiny things big.
+🐣|Easter Egg|Hide and seek with candy.
+💌|Love Letter|Sealed with a kiss.
+🎊|New Year|Cheers to a fresh start!
+🌊|Flood|Too much water, too fast.
+🔥|Wildfire|Nature's worst campfire.
+🌫️|Smog|City air with extra spice.
+🧪|Acid Rain|Not a good umbrella day.
+🏜️|Sandstorm|A desert wind tantrum.
+🧊|Hail|Ice balls from the sky!
+🌴|Rainforest|Wet, wild, and wonderful.
+🦒|Savanna|Where lions nap and zebras run.`;
+const RECIPES=`fire+water=steam
+earth+water=mud
+air+water=bubble
+earth+fire=lava
+air+fire=energy
+air+earth=dust
+air+air=wind
+water+water=puddle
+earth+earth=pressure
+fire+fire=heat
+air+steam=cloud
+cloud+water=rain
+lava+water=stone
+fire+stone=metal
+air+stone=sand
+fire+sand=glass
+earth+stone=mountain
+lava+mountain=volcano
+earth+rain=plant
+plant+water=tree
+earth+plant=grass
+air+cloud=sky
+fire+sky=sun
+sky+stone=moon
+energy+sky=star
+sky+sun=day
+moon+sky=night
+sky+star=space
+earth+space=planet
+space+star=galaxy
+night+star=constellation
+ice+star=comet
+puddle+water=sea
+sea+sea=ocean
+earth+puddle=lake
+plant+puddle=pond
+mountain+water=river
+mountain+river=waterfall
+water+wind=ice
+cloud+ice=snow
+ice+mountain=glacier
+rain+wind=storm
+cloud+energy=lightning
+air+lightning=thunder
+storm+wind=tornado
+sea+storm=hurricane
+rain+sun=rainbow
+cloud+earth=fog
+fire+plant=ash
+earth+steam=geyser
+sea+wind=wave
+moon+sea=tide
+earth+energy=earthquake
+earthquake+wave=tsunami
+sea+sun=salt
+energy+mud=life
+life+water=bacteria
+plant+sea=algae
+algae+stone=coral
+life+sea=fish
+fish+ocean=whale
+earth+life=worm
+air+life=bird
+life+sand=lizard
+bird+bird=egg
+bird+grass=chicken
+life+pond=frog
+lizard+sea=turtle
+grass+life=animal
+grass+grass=field
+animal+field=cow
+animal+wind=horse
+animal+mud=pig
+animal+cloud=sheep
+animal+night=wolf
+human+wolf=dog
+animal+milk=cat
+animal+cheese=mouse
+mouse+night=bat
+animal+flower=bee
+flower+worm=butterfly
+grass+lizard=snake
+animal+dust=ant
+animal+mountain=bear
+animal+forest=deer
+bird+night=owl
+bird+mountain=eagle
+bird+ice=penguin
+bird+pond=duck
+bird+jungle=parrot
+animal+jungle=monkey
+animal+desert=camel
+bear+ice=polarbear
+bear+jungle=elephant
+lizard+time=dinosaur
+dinosaur+stone=fossil
+fossil+pressure=oil
+heat+oil=plastic
+fire+lizard=dragon
+bird+fire=phoenix
+moon+wolf=werewolf
+monkey+snow=yeti
+monkey+tool=human
+human+love=baby
+human+human=love
+field+human=farmer
+fish+tool=fisherman
+human+ship=pirate
+human+rocket=astronaut
+human+magic=wizard
+human+sword=knight
+bacteria+human=zombie
+night+smoke=ghost
+human+pyramid=mummy
+cloud+human=angel
+human+lava=demon
+fish+human=mermaid
+human+snow=snowman
+fossil+human=skeleton
+human+wood=house
+house+house=city
+house+tree=village
+house+stone=castle
+field+house=farm
+flower+human=garden
+plant+sun=flower
+sky+wall=tower
+stone+stone=wall
+clay+fire=brick
+mud+sand=clay
+sea+tower=lighthouse
+house+wind=windmill
+river+wood=bridge
+earth+sea=island
+sand+sea=beach
+sand+sun=desert
+forest+rain=jungle
+desert+pond=oasis
+desert+plant=cactus
+desert+stone=pyramid
+tree+tree=forest
+mud+tree=swamp
+glass+house=window
+house+wood=door
+house+money=bank
+tool+wood=wheel
+metal+steam=engine
+engine+wheel=car
+car+steam=train
+human+wheel=bicycle
+water+wood=boat
+boat+sea=ship
+ocean+ship=submarine
+bird+metal=plane
+plane+windmill=helicopter
+fire+plane=rocket
+rocket+space=satellite
+life+planet=alien
+alien+plane=ufo
+pressure+star=blackhole
+energy+metal=electricity
+electricity+glass=lightbulb
+electricity+sand=computer
+computer+computer=internet
+computer+human=phone
+computer+metal=robot
+internet+robot=ai
+computer+glass=camera
+electricity+mirror=tv
+electricity+music=radio
+energy+light=laser
+mirror+sun=light
+glass+metal=mirror
+metal+time=clock
+glass+sand=time
+glass+star=telescope
+bacteria+glass=microscope
+glass+human=glasses
+metal+stone=tool
+metal+tool=knife
+knife+metal=sword
+metal+wood=shield
+knife+wood=axe
+tool+tree=wood
+rain+wood=paper
+human+paper=book
+human+lightbulb=idea
+book+idea=knowledge
+energy+knowledge=magic
+horse+magic=unicorn
+flower+magic=fairy
+human+wind=music
+human+music=joy
+joy+love=peace
+human+night=dream
+music+wood=guitar
+music+tool=piano
+metal+sun=gold
+gold+paper=money
+gold+tool=ring
+gold+human=crown
+coal+pressure=diamond
+pressure+wood=coal
+fire+wood=campfire
+fire+star=firework
+gold+island=treasure
+air+flower=seed
+grass+seed=wheat
+stone+wheat=flour
+flour+water=dough
+dough+fire=bread
+egg+flour=cake
+dough+sugar=cookie
+plant+tool=sugar
+heat+sugar=candy
+mud+sugar=chocolate
+cow+human=milk
+bacteria+milk=cheese
+milk+pressure=butter
+bread+cheese=pizza
+animal+fire=meat
+bread+meat=hamburger
+egg+fire=omelet
+ice+milk=icecream
+flower+tree=fruit
+fruit+water=juice
+juice+time=wine
+water+wheat=beer
+fire+seed=coffee
+plant+steam=tea
+bee+tree=honey
+sheep+tool=wool
+cow+tool=leather
+human+leather=shoe
+human+wool=sweater
+rain+tool=umbrella
+bat+human=batman
+bat+zombie=vampire
+leather+wind=cape
+cape+human=superman
+air+wool=web
+ant+web=spider
+human+spider=spiderman
+human+metal=ironman
+human+sun=shadow
+knife+shadow=ninja
+ninja+sword=samurai
+human+robot=cyborg
+paper+ring=gift
+gift+human=santa
+deer+snow=reindeer
+gift+tree=christmas
+horse+human=cowboy
+human+joy=clown
+human+microscope=scientist
+bacteria+plant=medicine
+human+medicine=doctor
+doctor+house=hospital
+crown+human=king
+crown+love=queen
+book+house=school
+human+money=thief
+dog+robot=robotdog
+lightning+zombie=frankenstein
+horse+wizard=centaur
+lightbulb+metal=lamp
+lamp+magic=genie
+bridge+yeti=troll
+human+mountain=giant
+forest+human=elf
+elf+stone=dwarf
+grass+wood=broom
+broom+human=witch
+butterfly+dragon=dragonfly
+bird+horse=pegasus
+cat+sun=lion
+jungle+lion=tiger
+eagle+lion=griffin
+lion+pyramid=sphinx
+animal+ocean=octopus
+octopus+ship=kraken
+fish+knife=shark
+cloud+fish=jellyfish
+animal+beach=crab
+fish+joy=dolphin
+fish+horse=seahorse
+fish+star=starfish
+crab+fire=lobster
+grass+water=rice
+fish+rice=sushi
+desert+spider=scorpion
+mud+plant=carrot
+animal+carrot=rabbit
+mouse+tree=squirrel
+forest+wolf=fox
+forest+monkey=gorilla
+plant+plant=bamboo
+bamboo+bear=panda
+chicken+fire=friedchicken
+fire+pig=bacon
+pig+tool=sausage
+bread+sausage=hotdog
+bread+butter=sandwich
+bread+heat=toast
+mud+seed=potato
+oil+potato=fries
+heat+seed=popcorn
+dough+egg=pancake
+dough+oil=donut
+dough+fruit=pie
+fruit+sugar=jam
+dough+tool=pasta
+meat+water=soup
+carrot+plant=salad
+pasta+soup=ramen
+cake+cheese=cheesecake
+field+fruit=pumpkin
+ghost+pumpkin=halloween
+coffee+milk=latte
+icecream+milk=milkshake
+fruit+sun=lemon
+lemon+water=lemonade
+fruit+monkey=banana
+ice+wine=cocktail
+bubble+wine=champagne
+computer+joy=videogame
+human+videogame=gamer
+dog+internet=doge
+cat+music=keyboardcat
+internet+joy=meme
+camera+human=selfie
+computer+night=hacker
+bacteria+computer=virus
+air+internet=wifi
+internet+paper=email
+helicopter+robot=drone
+rocket+ship=spaceship
+lava+planet=mars
+planet+ring=saturn
+planet+storm=jupiter
+astronaut+moon=moonwalk
+house+satellite=spacestation
+car+time=timemachine
+guitar+human=rockstar
+human+radio=dj
+city+music=concert
+camera+dream=movie
+human+movie=actor
+house+movie=cinema
+dream+wood=bed
+bed+human=sleep
+mud+rain=mushroom
+plant+stone=moss
+flower+love=rose
+flower+sun=sunflower
+mountain+tool=cave
+energy+stone=crystal
+glass+magic=crystalball
+field+flower=meadow
+night+sun=sunset
+day+sun=sunrise
+night+rainbow=aurora
+moon+sun=eclipse
+fire+pressure=explosion
+snow+storm=blizzard
+mountain+snow=avalanche
+flower+rain=spring
+beach+sun=summer
+tree+wind=autumn
+ice+tree=winter
+leather+music=drum
+metal+music=trumpet
+drum+guitar=band
+air+leather=ball
+ball+field=soccer
+gold+soccer=trophy
+cloud+plant=cotton
+cotton+human=shirt
+glasses+sun=sunglasses
+car+city=bus
+car+money=taxi
+car+fire=firetruck
+bicycle+engine=motorcycle
+car+farm=tractor
+wheel+wood=skateboard
+snow+wood=sled
+joy+train=rollercoaster
+joy+wheel=ferriswheel
+city+plane=airport
+city+engine=factory
+city+sky=skyscraper
+book+city=library
+fossil+house=museum
+animal+city=zoo
+clown+zoo=circus
+city+grass=park
+park+rollercoaster=themepark
+human+stone=statue
+cave+human=caveman
+axe+human=viking
+elephant+snow=mammoth
+stone+sword=excalibur
+magic+stone=philosopherstone
+magic+water=potion
+magic+wood=wand
+book+magic=spellbook
+magic+wool=flyingcarpet
+angel+sky=heaven
+demon+fire=hell
+night+skeleton=reaper
+ghost+house=hauntedhouse
+alien+mars=martian
+city+dinosaur=godzilla
+city+gorilla=kingkong
+book+night=story
+lake+story=nessie
+duck+plastic=rubberduck
+bear+wool=teddybear
+human+plastic=doll
+brick+plastic=toybrick
+joy+plastic=toy
+bird+pig=flyingpig
+cat+dog=catdog
+money+tree=moneytree
+gold+rainbow=potofgold
+human+potofgold=leprechaun
+grass+rainbow=clover
+love+ring=wedding
+cake+music=party
+air+plastic=balloon
+baby+party=birthday
+human+rain=tear
+chocolate+heat=hotchocolate
+dog+zombie=zombiedog
+astronaut+cat=spacecat
+dragon+egg=dragonegg
+laser+sword=lasersword
+pirate+ship=pirateship
+paper+treasure=treasuremap
+forest+yeti=bigfoot
+stone+time=stonehenge
+city+ocean=atlantis
+fire+tree=smoke,ash
+energy+volcano=lava,ash
+cow+knife=meat,leather
+knife+pig=meat,bacon
+knife+sheep=wool,meat
+axe+tree=wood,seed
+bee+flower=honey,seed
+ice+sun=puddle,steam
+mountain+storm=rain,lightning
+sea+volcano=island,steam
+lightning+sand=glass,crystal
+tool+wheat=flour,seed
+chicken+knife=meat,egg
+fruit+knife=juice,seed
+lightning+tree=campfire,ash
+air+lava=stone
+egg+air=bird
+egg+sky=bird
+life+sky=bird
+bird+farm=chicken
+egg+farm=chicken
+campfire+pig=bacon
+heat+water=steam
+dust+water=mud
+earth+heat=lava
+fire+wind=energy
+earth+wind=dust
+sky+steam=cloud
+cloud+puddle=rain
+sky+water=rain
+mud+sun=plant
+seed+water=plant
+earth+seed=plant
+plant+time=tree
+field+plant=grass
+stone+wind=sand
+puddle+wind=ice
+pressure+snow=ice
+ice+wind=snow
+cloud+wind=storm
+energy+rain=storm
+energy+storm=lightning
+cloud+electricity=lightning
+light+rain=rainbow
+cloud+lake=fog
+earth+pressure=mountain
+pressure+stone=mountain
+fire+mountain=volcano
+heat+mountain=volcano
+river+river=sea
+lake+river=sea
+sea+water=ocean
+earth+river=lake
+lake+mountain=river
+sand+heat=glass
+heat+stone=metal
+lake+life=fish
+life+ocean=fish
+chicken+chicken=egg
+house+wolf=dog
+house+lion=cat
+farm+animal=cow
+animal+wool=sheep
+fire+monkey=human
+life+skeleton=zombie
+human+virus=zombie
+human+smoke=ghost
+bird+human=angel
+human+ocean=mermaid
+human+sea=mermaid
+human+wand=wizard
+human+spellbook=wizard
+energy+wand=magic
+brick+human=house
+brick+brick=wall
+house+village=city
+farm+house=village
+house+wall=castle
+tower+wall=castle
+brick+river=bridge
+metal+river=bridge
+sea+wood=boat
+lake+wood=boat
+boat+ocean=ship
+boat+boat=ship
+metal+wheel=car
+metal+sky=plane
+plane+space=rocket
+lightning+metal=electricity
+energy+glass=lightbulb
+paper+paper=book
+puddle+wood=paper
+knife+tree=wood
+pressure+tree=coal
+crystal+pressure=diamond
+metal+star=gold
+bank+gold=money
+bank+paper=money
+gold+pirate=treasure
+cheese+dough=pizza
+dough+heat=bread
+fire+flour=bread
+flour+sugar=cake
+milk+snow=icecream
+milk+time=cheese
+fruit+tool=juice
+fruit+time=wine
+bacteria+wheat=beer
+seed+steam=coffee
+plant+pressure=sugar
+animal+knife=meat
+bread+cow=hamburger
+meat+tool=sausage
+castle+human=king
+king+love=queen
+life+metal=robot
+computer+robot=ai
+computer+phone=internet
+phone+phone=internet
+human+internet=phone
+glass+radio=tv
+glass+light=mirror
+glass+space=telescope
+alien+rocket=spaceship
+life+space=alien
+egg+lizard=dinosaur
+fossil+life=dinosaur
+lizard+magic=dragon
+dinosaur+fire=dragon
+horse+rainbow=unicorn
+butterfly+magic=fairy
+bird+lava=phoenix
+bird+sun=phoenix
+sand+stone=pyramid
+sand+sand=desert
+ocean+sand=beach
+lake+sand=beach
+earth+ocean=island
+grass+tree=forest
+forest+parrot=jungle
+mud+pond=swamp
+farmer+flower=garden
+farmer+field=farm
+farmer+house=farm
+house+medicine=hospital
+hospital+human=doctor
+doctor+microscope=scientist
+circus+human=clown
+human+shadow=ninja
+cactus+human=cowboy
+gift+snowman=santa
+bat+cape=batman
+cape+sky=superman
+human+web=spiderman
+cyborg+metal=ironman
+life+robot=cyborg
+dog+meme=doge
+cat+internet=meme
+computer+toy=videogame
+computer+virus=hacker
+balloon+music=party
+balloon+cake=party
+santa+tree=christmas
+human+ring=wedding
+bat+mountain=cave
+cave+monkey=caveman
+plant+wind=leaf
+algae+water=seaweed
+clay+sea=oyster
+oyster+pressure=pearl
+castle+sand=sandcastle
+beach+sea=seashell
+sand+swamp=quicksand
+mountain+wave=cliff
+earth+mountain=hill
+grass+ice=frost
+snow+star=snowflake
+cave+ice=icicle
+house+snow=igloo
+fire+house=fireplace
+bee+heat=wax
+fire+wax=candle
+glass+lava=obsidian
+earth+lava=magma
+crystal+fire=ruby
+crystal+plant=emerald
+crystal+water=sapphire
+metal+moon=silver
+coal+metal=steel
+electricity+tool=battery
+earth+metal=magnet
+boat+magnet=compass
+earth+paper=map
+horse+tower=giraffe
+horse+shadow=zebra
+animal+river=hippo
+desert+rabbit=kangaroo
+bear+tree=koala
+monkey+tree=sloth
+mouse+wheel=hamster
+cow+mountain=bull
+mountain+sheep=goat
+camel+sheep=llama
+bird+sea=flamingo
+bird+rainbow=peacock
+duck+love=swan
+bird+peace=dove
+bird+shadow=crow
+bird+flower=hummingbird
+seashell+worm=snail
+ant+flower=ladybug
+bee+swamp=mosquito
+leaf+worm=caterpillar
+ant+stone=beetle
+ant+music=cricket
+beetle+light=firefly
+fish+ice=seal
+mouse+river=beaver
+bird+time=dodo
+bird+dinosaur=pterodactyl
+unicorn+whale=narwhal
+penguin+whale=orca
+lion+snake=chimera
+dragon+snake=hydra
+dog+demon=cerberus
+bull+human=minotaur
+human+snake=medusa
+sea+snake=seaserpent
+dough+meat=taco
+rice+taco=burrito
+fruit+rain=tomato
+pasta+tomato=spaghetti
+cheese+pasta=lasagna
+fruit+jungle=pineapple
+beach+fruit=coconut
+fruit+meadow=strawberry
+fruit+plant=grape
+fruit+love=cherry
+fruit+tree=apple
+sun+wheat=corn
+corn+heat=popcorn
+plant+tear=onion
+plant+vampire=garlic
+heat+plant=chili
+pancake+tool=waffle
+butter+dough=croissant
+dough+salt=pretzel
+cake+candy=cupcake
+egg+milk=pudding
+campfire+chocolate=smores
+dough+fish=dumpling
+fire+rice=curry
+fire+meat=steak
+ice+juice=popsicle
+fruit+milk=smoothie
+bubble+juice=soda
+time+wheat=whiskey
+cookie+house=gingerbread
+candy+cloud=cottoncandy
+heaven+house=church
+bed+house=hotel
+house+pizza=restaurant
+bread+house=bakery
+coffee+house=cafe
+beer+house=pub
+city+soccer=stadium
+city+money=mall
+house+water=bathtub
+mountain+train=tunnel
+city+train=subway
+car+field=road
+lightbulb+road=trafficlight
+city+ship=harbor
+metal+ship=anchor
+river+wall=dam
+electricity+windmill=windturbine
+glass+sun=solarpanel
+computer+piano=keyboard
+computer+paper=printer
+computer+idea=calculator
+book+internet=website
+idea+phone=app
+glass+videogame=vrheadset
+map+satellite=gps
+car+mars=rover
+space+stone=asteroid
+air+asteroid=meteor
+explosion+star=supernova
+cloud+space=nebula
+blackhole+time=wormhole
+castle+vampire=dracula
+king+pyramid=pharaoh
+leather+sun=hat
+hat+human=magician
+leather+mud=boots
+snow+wool=scarf
+ice+wool=gloves
+cotton+metal=jeans
+love+shirt=dress
+book+leather=backpack
+leather+plane=suitcase
+clock+human=watch
+leather+money=wallet
+bed+wood=chair
+bubble+oil=soap
+door+metal=key
+door+key=lock
+knife+knife=scissors
+paper+tool=pen
+paper+wood=pencil
+bird+paper=letter
+city+paper=newspaper
+paper+rainbow=painting
+lightbulb+tool=flashlight
+paper+time=calendar
+sand+time=hourglass
+guitar+wood=violin
+wind+wood=flute
+piano+violin=orchestra
+concert+human=singer
+joy+music=dance
+dance+light=disco
+ball+grass=golf
+ball+wood=baseball
+human+water=swimmer
+human+wave=surfer
+human+sled=skier
+human+shoe=runner
+idea+toybrick=puzzle
+paper+wind=kite
+human+pizza=chef
+human+school=teacher
+human+knowledge=student
+human+painting=artist
+human+plane=pilot
+firetruck+human=firefighter
+human+shield=police
+human+tool=builder
+glasses+human=detective
+ball+snow=snowball
+energy+fire=fireball
+human+lasersword=jedi
+fire+human=anger
+human+tear=sadness
+ghost+human=fear
+human+peace=friendship
+baby+love=family
+knowledge+owl=wisdom
+human+lion=courage
+bear+human=strength
+book+king=law
+glass+idea=magnifyingglass
+egg+rabbit=easteregg
+love+paper=loveletter
+clock+firework=newyear
+river+rain=flood
+fire+forest=wildfire
+city+smoke=smog
+rain+smog=acidrain
+sand+storm=sandstorm
+ice+rain=hail
+jungle+rain=rainforest
+field+lion=savanna`;
+const DESCS=`water|Wet, wonderful, and essential.
+fire|Hot, bright, and slightly dangerous.
+earth|Solid ground beneath your feet.
+air|You're breathing it right now.
+steam|Water that got a little too excited.
+mud|Dirt's sloppy, squelchy cousin.
+bubble|Who doesn't like bubbles!
+lava|The floor is lava. Literally.
+energy|Pure zap. Handle with excitement.
+dust|Tiny bits of everything, everywhere.
+wind|Invisible, but it sure gets around.
+puddle|Perfect for jumping in.
+pressure|Squeeze hard enough and things happen.
+heat|Turn it up!
+cloud|A fluffy sky-sheep.
+rain|Nature's free shower.
+stone|Solid, reliable, and a little boring.
+metal|Shiny, strong, and very clangy.
+sand|Gets everywhere, forever.
+glass|See-through and slightly fragile.
+mountain|A very big, very patient rock.
+volcano|A mountain with anger issues.
+plant|Tiny green life form, big dreams.
+tree|Roots, trunk, and good shade.
+grass|Soft, green, and a lawnmower's nemesis.
+sky|The ceiling of the world.
+sun|Our friendly neighborhood star.
+moon|Earth's loyal night light.
+star|A distant sun making wishes come true.
+day|Time for adventures!
+night|When the cool things come out.
+space|Big, dark, and extremely roomy.
+planet|A big round neighbor.
+galaxy|Billions of stars, one big spiral.
+constellation|Connect-the-dots in the sky.
+comet|A snowball with a glowing tail.
+sea|Salty, deep, and full of surprises.
+ocean|The sea, but bigger and bossier.
+lake|A calm puddle with ambitions.
+pond|Home to ducks and frogs.
+river|Water on a journey.
+waterfall|Gravity's favorite water slide.
+ice|Water that chilled out.
+snow|Fluffy frozen sky confetti.
+glacier|An ice cube the size of a city.
+storm|Sky drama!
+lightning|Zap! Nature's flashbulb.
+thunder|Lightning's loud announcer.
+tornado|A spinning tower of angry wind.
+hurricane|A storm with a very big ego.
+rainbow|Sunshine and rain made up.
+fog|A cloud that came down to visit.
+smoke|Fire's cloudy exhale.
+ash|What's left after the party.
+geyser|Earth's hot-water fountain.
+wave|The ocean waving hello.
+tide|The moon's tug-of-war with the sea.
+earthquake|The ground doing the wiggle.
+tsunami|A very, very big wave.
+salt|Makes everything tastier.
+life|It's alive! It's ALIVE!
+bacteria|Tiny, invisible, and everywhere.
+algae|Pond scum with a PR problem.
+coral|A reef city built by tiny animals.
+fish|Glub glub.
+whale|The ocean's gentle giant.
+worm|Wiggly little digger.
+bird|Tweet! It flies!
+lizard|A tiny dragon with no fire.
+egg|Which came first? Still unclear.
+chicken|It crossed the road. Nobody knows why.
+frog|Ribbit! Jumps like it's late.
+turtle|Slow and steady, with its own house.
+animal|Furry, scaly, or feathery. Alive!
+field|A big open space for running.
+cow|Says moo and makes milk.
+horse|Fast, majestic, loves apples.
+pig|Oink! Loves mud, rightfully.
+sheep|A walking cloud of wool.
+wolf|Howls at the moon.
+dog|A good boy. The best boy.
+cat|Rules the house, allegedly.
+mouse|Small, squeaky, loves cheese.
+bat|Sleeps upside-down, flies at night.
+bee|Buzz buzz, honey maker.
+butterfly|A caterpillar's glow-up.
+snake|Ssssneaky.
+ant|Tiny, strong, and very organized.
+bear|Big, fuzzy, loves honey.
+deer|Graceful and a bit shy.
+owl|Wise, nocturnal, whoooo?
+eagle|King of the sky.
+penguin|A tuxedo with feet.
+duck|Quack!
+parrot|Repeats everything you say.
+monkey|Bananas for bananas.
+camel|Desert taxi with humps.
+polarbear|A big white fluffball of the north.
+elephant|Never forgets a snack.
+dinosaur|Roar! Extinct but unforgettable.
+fossil|Old bones with great stories.
+oil|Black gold from ancient times.
+plastic|Useful, shiny, and everywhere.
+dragon|Fire-breathing legend of legends.
+phoenix|Burns bright, comes back stronger.
+werewolf|Fuzzy and furious under the full moon.
+yeti|Big footprints, bigger mystery.
+human|That's you! Hello!
+baby|Tiny, adorable, and very loud.
+love|It makes the world go round.
+farmer|Grows your dinner.
+fisherman|Patient and slightly smelly.
+pirate|Arr! Where's me treasure?
+astronaut|Floating to infinity and beyond.
+wizard|Pointy hat, powerful magic.
+knight|Shiny armor, noble heart.
+zombie|Braaaains... or maybe snacks.
+ghost|Boo! Just saying hi.
+vampire|Loves nights, hates garlic.
+mummy|Wrapped up and ancient.
+angel|Halo included.
+demon|Mischievous, with a pitchfork.
+mermaid|Half human, all fabulous.
+snowman|Cool guy with a carrot nose.
+skeleton|Spooky, but very bone-afide.
+house|Home sweet home.
+city|Millions of neighbors, one skyline.
+village|Small, cozy, and friendly.
+castle|Fit for a king, drafty for everyone else.
+farm|Where breakfast comes from.
+garden|A neat patch of nature.
+flower|Pretty and smells great.
+tower|Tall and proud.
+wall|Keeps things in or out.
+brick|The building block of everything.
+clay|Squishy and moldable.
+lighthouse|The sea's night light.
+windmill|Turns breeze into business.
+bridge|Gets you across without swimming.
+island|A tiny country of sand and palm trees.
+beach|Sand, sun, and sandcastles.
+desert|Hot, dry, and dramatic sunsets.
+jungle|Wild, wet, and very loud.
+oasis|A desert's happy surprise.
+cactus|Prickly, but means well.
+pyramid|Ancient tomb with great angles.
+forest|A whole lot of trees.
+swamp|Squelchy, buggy, and mysterious.
+window|Look, but don't touch.
+door|Knock knock!
+bank|Where money goes to nap.
+wheel|The invention that rolled the world.
+engine|Goes vroom.
+car|Beep beep!
+train|Choo choo!
+bicycle|Two wheels, zero gas.
+boat|Floats, mostly.
+ship|A very big boat.
+submarine|A boat that dives.
+plane|Metal bird with passengers.
+helicopter|Whirly-bird with a mission.
+rocket|3, 2, 1, blast off!
+satellite|A busy little moon.
+alien|Take me to your leader.
+ufo|Unidentified, and very shiny.
+blackhole|Space's ultimate vacuum cleaner.
+electricity|Zap powers the world.
+lightbulb|Bright ideas start here.
+computer|A very smart box.
+internet|Cat videos for everyone.
+phone|The pocket-sized world.
+robot|Beep boop, I'm your friend.
+ai|It thinks, therefore it chats.
+camera|Say cheese!
+tv|Moving pictures at home.
+radio|Voices from the air.
+laser|Pew pew!
+light|Makes the dark go away.
+mirror|Mirror, mirror on the wall...
+clock|Tick tock.
+time|There's never enough of it.
+telescope|Brings the stars closer.
+microscope|Reveals the tiny universe.
+glasses|Sharper vision, cooler look.
+tool|A handy helper.
+knife|Sharp, so be careful.
+sword|A knight's favorite stick.
+shield|Blocks things, looks cool.
+axe|Chop chop!
+wood|A tree's retirement plan.
+paper|Blank and full of potential.
+book|A whole world in your hands.
+idea|A lightbulb moment!
+knowledge|Power, mostly.
+magic|Abracadabra!
+unicorn|Sparkly, rare, and a bit smug.
+fairy|Tiny, shimmery, and a little sassy.
+music|Makes everything better.
+joy|Pure happiness!
+peace|Calm and quiet at last.
+dream|Where weird things happen.
+guitar|Strum, strum, shred.
+piano|Eighty-eight keys of fun.
+gold|Shiny and valuable.
+money|Makes the world go round, apparently.
+ring|One ring to... well, you know.
+crown|Heavy is the head.
+diamond|Forever sparkly.
+coal|Black, dusty, and burns well.
+campfire|S'mores, anyone?
+firework|Ooh! Aah!
+treasure|X marks the spot!
+seed|A tiny plant waiting for its moment.
+wheat|Golden grain waving in the wind.
+flour|Fine, white, and powdery.
+dough|Squishy, pre-bread joy.
+bread|The best thing since... sliced bread.
+cake|Yes, you can have a slice.
+cookie|Crispy, chewy, and gone in seconds.
+sugar|Sweet! Sweet! Sweet!
+candy|Pure sugar happiness.
+chocolate|The answer to most problems.
+milk|Cow juice, but nicer.
+cheese|Say it with me: cheeeese!
+butter|Makes everything better.
+pizza|Everybody's favorite circle.
+meat|Sizzle and chew.
+hamburger|Stacked and juicy.
+omelet|Eggs, but fancy.
+icecream|Brain freeze included.
+fruit|Nature's candy.
+juice|Squeezed sunshine.
+wine|Grape's glow-up.
+beer|Wheat water, fizzy.
+coffee|Fuels every morning.
+tea|A warm hug in a cup.
+honey|Bees' hard work, your toast's reward.
+wool|Sheep's cozy gift.
+leather|Tough, stylish cow-wear.
+shoe|Steps in style.
+sweater|Wrap yourself in wool.
+umbrella|Rain, rain, go away.`;
+
+</script>
+<script>
+const $=s=>document.querySelector(s),slug=n=>n.toLowerCase().replace(/\s/g,''),today=()=>new Date().toISOString().slice(0,10);
+const I={},R={},P={},D={},BASE=['water','fire','earth','air'];
+ITEMS.trim().split('\n').forEach(l=>{let[e,n,d]=l.split('|');const r=n.endsWith('!');if(r)n=n.slice(0,-1);I[slug(n)]={e,n,r,d:d||''}});
+DESCS.trim().split('\n').forEach(l=>{const[k,d]=l.split('|');I[k]&&(I[k].d=d)});
+RECIPES.trim().split('\n').forEach(l=>{const[k,cs]=l.split('='),[a,b]=k.split('+'),cl=cs.split(',');R[[a,b].sort().join('+')]=cl;cl.forEach(c=>(P[c]=P[c]||[]).push([a,b]))});
+BASE.forEach(b=>D[b]=0);
+for(let ch=1;ch;){ch=0;for(const c in P)for(const[a,b]of P[c])if(D[a]!==undefined&&D[b]!==undefined){const d=1+Math.max(D[a],D[b]);if(D[c]===undefined||d<D[c]){D[c]=d;ch=1}}}
+const IDS=Object.keys(I),TOTAL=IDS.length,hue=id=>[...id].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
+const KEY='mixoria.v1';let S={found:BASE.slice(),st:{combos:0,wins:0,best:0,rare:0,twos:0},daily:'',ach:[],sound:1,music:1,mv:0};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x)S={...S,...x,st:{...S.st,...x.st}}}catch(e){}
+S.found=S.found.filter(id=>I[id]);BASE.forEach(b=>S.found.includes(b)||S.found.push(b));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let AC;function tone(f,d=.15,t='sine',v=.07,at=0,on=S.sound){if(!on)return;try{AC=AC||new(window.AudioContext||webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),T=AC.currentTime+at;o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,T);g.gain.exponentialRampToValueAtTime(.001,T+d);o.connect(g).connect(AC.destination);o.start(T);o.stop(T+d)}catch(e){}}
+const ding=r=>{tone(r?90:130,.5,'sine',.18);(r?[523,659,784,1047,1319,1568,2093]:[660,880,1320,1760]).forEach((f,i)=>tone(f,.3,'triangle',.08,i*.07+.05))};
+const Mu=(()=>{let ctx,out,dly,on=0,nt=0,nm=0,ci=0,iv;
+const CH=[[130.8,261.6,329.6,392,493.9],[110,220,261.6,329.6,392],[87.3,174.6,220,261.6,329.6],[98,196,246.9,293.7,392]],PE=[523.3,587.3,659.3,784,880,1046.5,1174.7];
+function init(){if(ctx)return;ctx=AC=AC||new(window.AudioContext||webkitAudioContext)();out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);
+ dly=ctx.createDelay(1);dly.delayTime.value=.42;const fb=ctx.createGain(),lp=ctx.createBiquadFilter();fb.gain.value=.42;lp.type='lowpass';lp.frequency.value=1800;dly.connect(lp);lp.connect(fb);fb.connect(dly);lp.connect(out)}
+function note(f,t,d,type,v,a,send){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;o.detune.value=(Math.random()-.5)*10;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(out);
+ if(send){const s=ctx.createGain();s.gain.value=send;g.connect(s);s.connect(dly)}o.start(t);o.stop(t+d+.1)}
+function tick(){const now=ctx.currentTime;
+ while(nt<now+1.5){const c=CH[ci++%4];c.slice(1).forEach(f=>note(f,nt,7,'sine',.03,1.8,.5));note(c[0],nt,3.2,'sine',.1,.05,0);note(c[0]*2,nt+3,2.6,'sine',.05,.05,0);nt+=6}
+ while(nm<now+1.5){if(Math.random()<.72)note(PE[Math.random()*PE.length|0],nm,2.4,'triangle',.032,.02,.9);nm+=.75*(1+Math.floor(Math.random()*3))}}
+const api={start(){try{init();ctx.resume&&ctx.resume();if(on)return;on=1;nt=nm=ctx.currentTime+.3;ci=0;out.gain.setTargetAtTime(.9,ctx.currentTime,.8);iv=setInterval(tick,300);tick()}catch(e){}},
+ stop(){if(!on)return;on=0;clearInterval(iv);out.gain.setTargetAtTime(0,ctx.currentTime,.4)},
+ sync(){S.music?api.start():api.stop()},kick(){if(S.music&&(!on||(ctx&&ctx.state!=='running')))api.start()}};
+addEventListener('pointerdown',()=>api.kick());
+document.addEventListener('visibilitychange',()=>{if(!ctx)return;document.hidden?ctx.suspend():S.music&&ctx.resume()});
+return api})();
+if(!S.mv){S.music=1;S.mv=1;save()}
+let G={found:new Set(S.found),tries:0,mode:'free'},drag=null,pend=null;
+function toast(t,rare){const e=$('#toast');e.textContent=t;e.className='';void e.offsetWidth;e.className='on'+(rare?' rare':'')}
+function burst(x,y,em,n){for(let i=0;i<n;i++){const p=document.createElement('div');p.className='p';p.textContent=em[i%em.length];p.style.left=x+'px';p.style.top=y+'px';const a=Math.random()*6.28,d=70+Math.random()*150;p.style.setProperty('--x',Math.cos(a)*d+'px');p.style.setProperty('--y',Math.sin(a)*d+'px');document.body.appendChild(p);setTimeout(()=>p.remove(),1000)}}
+function tile(id,x,y,chip){const it=I[id],e=document.createElement('div');e.className='tile';e.dataset.id=id;e.style.setProperty('--h',hue(id));e.innerHTML=`<span>${it.e}</span><span>${it.n}</span>`;
+ if(!chip){e.style.left=x+'px';e.style.top=y+'px';e.onpointerdown=ev=>{ev.preventDefault();try{e.releasePointerCapture(ev.pointerId)}catch(_){}const r=e.getBoundingClientRect();e.style.zIndex=++Z;drag={el:e,dx:ev.clientX-r.left,dy:ev.clientY-r.top,sx:ev.clientX,sy:ev.clientY,moved:false};e.classList.add('drag')}}return e}
+let Z=10;
+const clampT=t=>{const w=$('#ws');if(!w.clientWidth)return;t.style.left=Math.min(Math.max(0,parseFloat(t.style.left)||0),Math.max(0,w.clientWidth-t.offsetWidth))+'px';t.style.top=Math.min(Math.max(0,parseFloat(t.style.top)||0),Math.max(0,w.clientHeight-t.offsetHeight))+'px'};
+addEventListener('resize',()=>document.querySelectorAll('#sf .tile').forEach(clampT));
+const under=ev=>{const x=document.elementFromPoint(ev.clientX,ev.clientY),t=x&&x.closest&&x.closest('#sf .tile');return t||null};
+const inR=(ev,s)=>{const r=$(s).getBoundingClientRect();return ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom};
+const unhot=()=>{document.querySelectorAll('.hot').forEach(t=>t.classList.remove('hot'))};
+addEventListener('pointermove',ev=>{
+ if(pend){const mx=ev.clientX-pend.x,my=ev.clientY-pend.y;if(Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my))pend=null;else if(my<-16&&-my>Math.abs(mx)*1.2){const t=tile(pend.id,0,0);t.style.zIndex=++Z;t.classList.add('drag');$('#sf').appendChild(t);drag={el:t,dx:t.offsetWidth/2,dy:t.offsetHeight/2,moved:true};pend=null}}
+ if(!drag)return;const w=$('#ws'),r=w.getBoundingClientRect(),el=drag.el;
+ if(!drag.moved&&Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)>5)drag.moved=true;if(!drag.moved)return;
+ el.style.left=Math.min(Math.max(0,ev.clientX-r.left-drag.dx),Math.max(0,w.clientWidth-el.offsetWidth))+'px';el.style.top=Math.min(Math.max(0,ev.clientY-r.top-drag.dy),Math.max(0,w.clientHeight-el.offsetHeight))+'px';
+ unhot();const tr=inR(ev,'#trash'),del=tr||inR(ev,'#tray');el.classList.toggle('del',del);
+ if(tr)$('#trash').classList.add('hot');else if(!del){const o=under(ev);o&&o.classList.add('hot')}});
+function endDrag(ev,cancel){pend=null;if(!drag)return;const d=drag,el=d.el,o=!cancel&&d.moved&&!inR(ev,'#trash')&&!inR(ev,'#tray')?under(ev):null,del=!cancel&&d.moved&&(inR(ev,'#trash')||inR(ev,'#tray'));
+ drag=null;el.classList.remove('drag','del');unhot();$('#trash').classList.remove('hot');
+ if(del){el.remove();tone(200,.15,'square',.04);return}el.style.zIndex=++Z;o&&combine(el,o)}
+addEventListener('pointerup',ev=>endDrag(ev));addEventListener('pointercancel',ev=>endDrag(ev,1));
+function combine(a,b){const ia=a.dataset.id,ib=b.dataset.id,rs=R[[ia,ib].sort().join('+')];G.tries++;S.st.combos++;
+ if(!rs){[a,b].forEach(t=>{t.classList.remove('shake');void t.offsetWidth;t.classList.add('shake')});tone(140,.25,'sawtooth',.05);
+  a.style.transition='left .25s,top .25s';a.style.left=parseFloat(a.style.left)+(parseFloat(a.style.left)>parseFloat(b.style.left)?70:-70)+'px';a.style.top=parseFloat(a.style.top)+50+'px';clampT(a);setTimeout(()=>a.style.transition='',300);save();return}
+ const x=(parseFloat(a.style.left)+parseFloat(b.style.left))/2,y=(parseFloat(a.style.top)+parseFloat(b.style.top))/2,how=`${I[ia].e} ${I[ia].n} + ${I[ib].e} ${I[ib].n}`;a.remove();b.remove();tone(520,.12,'triangle');
+ if(rs.length>1){S.st.twos=(S.st.twos||0)+1;toast('✌️ Two elements from one combo!')}
+ rs.forEach((r,i)=>{const n=tile(r,x+i*95,y+i*10);n.style.zIndex=++Z;n.classList.add('pop');$('#sf').appendChild(n);clampT(n);if(!G.found.has(r))discover(r,n,how)});save();checkAch(300)}
+function confetti(x,y,n){const cs=['#38e4c6','#ff5c93','#ffc857','#8ca0ff','#fff'];for(let i=0;i<n;i++){const p=document.createElement('div');p.className='cf';p.style.cssText=`left:${x}px;top:${y}px;background:${cs[i%5]}`;const a=Math.random()*6.28,d=90+Math.random()*260;p.style.setProperty('--x',Math.cos(a)*d+'px');p.style.setProperty('--y',Math.sin(a)*d+60+'px');document.body.appendChild(p);setTimeout(()=>p.remove(),1250)}}
+function fx(id,rare,b,cb,how){const it=I[id],box=document.createElement('div'),t0=Date.now();box.className='fxbox'+(rare?' rare':'');
+ box.innerHTML=`<div class="flash"></div><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="fxe">${it.e}</div><div class="fxn">${rare?'★ RARE DISCOVERY ★':'NEW DISCOVERY'}<b>${it.n}</b></div><div class="fxd">${it.d}</div><div class="fxr">${how||''}</div><div class="fxt">TAP TO CONTINUE</div>`;
+ box.onclick=()=>{if(Date.now()-t0<700)return;box.remove();cb&&cb()};$('#fx').appendChild(box);
+ const x=b.left+b.width/2,y=b.top+b.height/2;burst(x,y,rare?[it.e,'✨','⭐','💫','🌟']:[it.e,'✨','⭐'],rare?34:18);confetti(innerWidth/2,innerHeight/2,rare?90:45);
+ document.body.classList.remove('shk');void document.body.offsetWidth;document.body.classList.add('shk')}
+const dq=[];let dBusy=0;
+function discover(r,el,how){dq.push([r,el,how]);nextD()}
+function nextD(){if(dBusy||!dq.length)return;const[r,el,how]=dq.shift(),it=I[r];if(G.found.has(r))return nextD();dBusy=1;
+ G.found.add(r);if(G.mode==='free'){S.found=[...G.found];if(it.r)S.st.rare++}
+ save();ding(it.r);renderTray();upd();if(G.mode==='dx')dxProg();
+ fx(r,it.r,el.getBoundingClientRect(),()=>{dBusy=0;const n=G.found.size-4,ms=G.mode==='free'&&[10,25,50,100,150,200,300,400,500,600].includes(n);if(ms)toast(`🎉 Milestone: ${n} discoveries!`);checkAch(ms?2300:200);if(G.mode==='dx'&&r===G.target){dq.length=0;win();return}nextD()},how)}
+function renderTray(){const q=$('#q').value.trim().toLowerCase(),l=$('#list');l.innerHTML='';
+ [...G.found].reverse().filter(id=>I[id].n.toLowerCase().includes(q)).forEach(id=>{const t=tile(id,0,0,1);t.onpointerdown=ev=>{pend={id,x:ev.clientX,y:ev.clientY}};l.appendChild(t)});
+ if(!l.children.length)l.textContent='Nothing found.'}
+function upd(){$('#cnt').textContent=G.mode==='free'?`${G.found.size-4}/${TOTAL-4}`:`${G.found.size-4}`;$('#mc').textContent=`✨ ${S.found.length-4} of ${TOTAL-4} discovered`;$('#db').textContent=S.daily===today()?'Daily challenge ✓':'Daily challenge'}
+function enter(mode,label){dq.length=0;dBusy=0;G.mode=mode;$('#menu').classList.add('hide');$('#game').classList.remove('hide');$('#mode').textContent=label;$('#sf').innerHTML='';$('#sf').dataset.hint='Drag items up from the tray onto the board, then drop one on another to combine them. Drag an item to the 🗑️ or the tray to remove it.';$('#q').value='';$('#dx').classList.toggle('hide',mode!=='dx');renderTray();upd()}
+function home(){clearInterval(G.iv);$('#game').classList.add('hide');$('#menu').classList.remove('hide');closeMod();upd()}
+const clearWs=()=>$('#sf').innerHTML='';
+const mod=h=>{$('#mod').innerHTML=`<div class="card">${h}</div>`;$('#mod').classList.remove('hide')},closeMod=()=>$('#mod').classList.add('hide');
+const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function startFree(){clearInterval(G.iv);G={found:new Set(S.found),tries:0,mode:'free'};enter('free','Free Mode')}
+const rec=(id,i=0)=>{const[a,b]=P[id][i];return `${I[a].e} ${I[a].n} + ${I[b].e} ${I[b].n}`};
+function showCol(){const f=G.found,p=Math.round((f.size-4)/(TOTAL-4)*100);mod(`<h2>Encyclopedia · ${p}%</h2><p>${f.size} of ${TOTAL} found · tap an entry for details</p><input placeholder="Search discoveries…" style="width:100%;padding:10px 14px;border-radius:12px;border:0;background:#ffffff16;color:#eaf1ff;font-size:16px" oninput="document.querySelectorAll('.grid .cell').forEach(c=>c.style.display=c.dataset.n.includes(this.value.toLowerCase())?'':'none')"><div class="grid">${IDS.map(id=>f.has(id)?`<div class="cell" data-n="${I[id].n.toLowerCase()}" onclick="showItem('${id}')"><i>${I[id].e}</i>${I[id].n}<small>${P[id]?I[P[id][0][0]].n+' + '+I[P[id][0][1]].n+(P[id].length>1?' (+'+(P[id].length-1)+' more)':''):'Starting element'}</small></div>`:`<div class="cell off" data-n=""><i>❓</i>???</div>`).join('')}</div><button class="btn b1" onclick="closeMod()">Close</button>`)}
+function showItem(id){const it=I[id];mod(`<div class="big">${it.e}</div><h2>${it.n}${it.r?' ★':''}</h2><p>${it.d}</p><p>${P[id]?(P[id].length>1?'Made from any of:<br>':'Made from ')+P[id].map((_,i)=>rec(id,i)).join('<br>'):'Starting element'}</p><button class="btn b1" onclick="showCol()">‹ Back</button>`)}
+let lastT='';
+function startDX(daily){clearInterval(G.iv);const wins=S.st.wins;let c,t;
+ if(daily){c=IDS.filter(id=>D[id]>=3&&D[id]<=6);t=c[[...today()].reduce((a,x)=>(a*33+x.charCodeAt(0))>>>0,5381)%c.length]}
+ else{const max=Math.max(...Object.values(D)),m=Math.min(2+Math.floor(wins/2),max-1);c=IDS.filter(id=>D[id]>=m&&D[id]<=m+1&&id!==lastT);t=c[Math.random()*c.length|0]}
+ G={found:new Set(BASE),tries:0,mode:'dx',target:t,daily,t0:Date.now()};enter('dx',daily?'Daily Challenge':'Find Mode');$('#dx h2').textContent=`YOUR MISSION · FIND ${I[t].e} ${I[t].n.toUpperCase()}`;dxProg();G.iv=setInterval(dxProg,1000)}
+function dxProg(){const mx=Math.max(...[...G.found].map(i=>D[i])),pct=Math.min(95,mx/D[G.target]*100);$('#pg i').style.width=pct+'%';$('#dxs').textContent=`${G.found.size-4} discovered · ${G.tries} tries · ${fmt(Math.round((Date.now()-G.t0)/1000))}`}
+function win(){clearInterval(G.iv);const t=Math.round((Date.now()-G.t0)/1000),it=I[G.target];lastT=G.target;S.st.wins++;if(!S.st.best||t<S.st.best)S.st.best=t;if(G.daily)S.daily=today();save();
+ ding(1);burst(innerWidth/2,innerHeight/2,['🎉','✨','⭐','🎊',it.e],50);checkAch();$('#pg i').style.width='100%';
+ const[a,b]=P[G.target][0];mod(`<div class="big">${it.e}</div><h2>${it.n}</h2><p>Mission complete! Made from ${I[a].e} ${I[a].n} + ${I[b].e} ${I[b].n}.</p><p>⏱ ${fmt(t)} · 🧪 ${G.tries} combinations · ✨ ${G.found.size-4} items discovered</p><div class="row"><button class="btn b2" onclick="closeMod();startDX(0)">Next challenge</button><button class="btn b3" onclick="home()">Menu</button></div>`)}
+const has=(...l)=>l.every(i=>S.found.includes(i)),cnt=l=>l.filter(i=>S.found.includes(i)).length,nn=()=>S.found.length-4;
+const ANI='worm bird lizard chicken frog turtle cow horse pig sheep wolf dog cat mouse bat bee butterfly snake ant bear deer owl eagle penguin duck parrot monkey camel polarbear elephant lion tiger octopus shark crab dolphin rabbit squirrel fox gorilla panda fish whale'.split(' '),FOOD='bread cake cookie candy chocolate cheese butter pizza hamburger omelet icecream juice coffee tea honey sushi pancake donut pie soup ramen popcorn fries hotdog sandwich lemonade banana latte'.split(' ');
+const ACH=[['🌱','First Spark','Make your first discovery',()=>nn()>=1],['🔟','Tinkerer','Discover 10 elements',()=>nn()>=10],['🥉','Experimenter','Discover 25 elements',()=>nn()>=25],['🥈','Alchemist','Discover 50 elements',()=>nn()>=50],['🥇','Master Alchemist','Discover 100 elements',()=>nn()>=100],['💯','Sage','Discover 200 elements',()=>nn()>=200],['👑','Grand Archmage','Discover 300 elements',()=>nn()>=300],['🏆','Completionist','Discover every element',()=>S.found.length>=TOTAL],
+['🌟','Rare Find','Discover a rare element',()=>S.st.rare>=1],['💫','Treasure Hunter','Discover 5 rare elements',()=>S.st.rare>=5],['🌠','Rare Collector','Discover 15 rare elements',()=>S.st.rare>=15],
+['🦇','Dark Knight','Discover Batman',()=>has('batman')],['🦸','Capes & Tights','Discover Batman, Superman, Spiderman and Iron Man',()=>has('batman','superman','spiderman','ironman')],['🐾','Zookeeper','Discover 20 animals',()=>cnt(ANI)>=20],['🍽️','Foodie','Discover 20 foods',()=>cnt(FOOD)>=20],
+['🧙','Wizarding World','Discover Wizard, Witch and Genie',()=>has('wizard','witch','genie')],['🚀','Space Cadet','Discover Rocket, Astronaut and Moonwalk',()=>has('rocket','astronaut','moonwalk')],['👻','Spooky Season','Discover Ghost, Zombie, Vampire and Halloween',()=>has('ghost','zombie','vampire','halloween')],['🐉','Mythical','Discover Dragon, Unicorn and Phoenix',()=>has('dragon','unicorn','phoenix')],
+['🤪','Silly Goose','Discover Doge, Keyboard Cat and CatDog',()=>has('doge','keyboardcat','catdog')],['🎉','Party Time','Discover Party and Birthday',()=>has('party','birthday')],['🏙️','City Builder','Discover City, Skyscraper and Airport',()=>has('city','skyscraper','airport')],
+['🐲','Mythical Beasts','Discover Chimera, Hydra, Cerberus, Minotaur and Medusa',()=>has('chimera','hydra','cerberus','minotaur','medusa')],['💎','Gem Collector','Discover Ruby, Emerald, Sapphire and Diamond',()=>has('ruby','emerald','sapphire','diamond')],['🧑‍🍳','Master Chef','Discover Chef, Restaurant, Bakery and Cafe',()=>has('chef','restaurant','bakery','cafe')],['🧑‍🏫','Career Day','Discover Teacher, Pilot, Firefighter, Police and Builder',()=>has('teacher','pilot','firefighter','police','builder')],['😶','All the Feels','Discover Anger, Sadness, Fear and Friendship',()=>has('anger','sadness','fear','friendship')],['🌌','Cosmic Explorer','Discover Nebula, Supernova, Wormhole and Asteroid',()=>has('nebula','supernova','wormhole','asteroid')],['🔥','Five Hundred','Discover 500 elements',()=>nn()>=500],['✌️','Double Trouble','Get two elements from one combination',()=>(S.st.twos||0)>=1],['🧬','Twin Maker','Make 10 two-element combinations',()=>(S.st.twos||0)>=10],['🎯','Mission Complete','Find your target element in Find Mode',()=>S.st.wins>=1],['🧪','Mission Control','Win 10 missions',()=>S.st.wins>=10],['📅','Daily Devotion','Complete today\'s daily challenge',()=>S.daily===today()],['🔬','Mad Scientist','Try 500 combinations',()=>S.st.combos>=500],['⚗️','Obsessed','Try 2000 combinations',()=>S.st.combos>=2000]];
+function checkAch(d=200){let k=0;ACH.forEach(([e,n,ds,f])=>{if(f()&&!S.ach.includes(n)){S.ach.push(n);save();setTimeout(()=>toast(`🏆 Achievement: ${e} ${n}`),d+k++*2000)}})}
+function showStats(){const st=S.st;mod(`<h2>Stats</h2><p>Collection ${Math.round(nn()/(TOTAL-4)*100)}% · ${nn()}/${TOTAL-4} discoveries<br>${st.combos} experiments · ${st.rare} rare finds<br>${st.wins} missions won · best ${st.best?fmt(st.best):'–'}</p><div class="row"><button class="btn b3" onclick="showAch()">🏆 Achievements</button><button class="btn b1" onclick="closeMod()">Close</button></div>`)}
+function showAch(){const u=ACH.filter(a=>S.ach.includes(a[1])).length;mod(`<h2>Achievements · ${u}/${ACH.length}</h2>${ACH.map(([e,n,d])=>`<div class="arow ${S.ach.includes(n)?'':'off'}"><i>${e}</i><div><b>${n}</b><small>${d}</small></div></div>`).join('')}<button class="btn b1" onclick="closeMod()">Close</button>`)}
+function showSettings(){mod(`<h2>Settings</h2><div class="row" style="flex-direction:column;align-items:center"><button class="btn b3" onclick="S.sound^=1;save();showSettings()">Sound: ${S.sound?'On':'Off'}</button><button class="btn b3" onclick="S.music^=1;save();Mu.sync();showSettings()">Music: ${S.music?'On':'Off'}</button><button class="btn b3" onclick="if(confirm('Erase all progress?')){localStorage.removeItem(KEY);location.reload()}">Reset progress</button><button class="btn b1" onclick="closeMod()">Close</button></div>`)}
+upd();checkAch();
+// ---- menu bubbles (tap to pop) ----
+(function(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+const m=$('#menu'),c=document.createElement('canvas'),x=c.getContext('2d');c.id='bg';m.prepend(c);
+const cols=['56,228,198','255,92,147','255,200,87','140,160,255'],ems=['💧','🔥','🌍','💨','⭐','✨','🧪','🔮'];let W=0,H=0,bs=[],pops=[],last=0;
+const mk=first=>{const r=8+Math.random()**2*40;return{x:Math.random()*W,y:first?Math.random()*H:H+r+10,r,v:20+Math.random()*40+(48-r)*.8,ph:Math.random()*6.3,w:8+Math.random()*22,c:cols[Math.random()*4|0],e:r>28?ems[Math.random()*ems.length|0]:'',bx:0}};
+function size(){const d=devicePixelRatio||1;W=m.clientWidth;H=m.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);bs=[];for(let i=0;i<N();i++)bs.push(mk(1))}
+const N=()=>Math.max(14,Math.min(40,W*H/20000|0));new ResizeObserver(size).observe(m);
+c.addEventListener('pointerdown',ev=>{const r=c.getBoundingClientRect(),px=ev.clientX-r.left,py=ev.clientY-r.top;
+ for(let i=bs.length-1;i>=0;i--){const b=bs[i];if(Math.hypot(px-b.bx,py-b.y)<b.r+8){bs.splice(i,1);pops.push({x:b.bx,y:b.y,r:b.r,c:b.c,t:0});tone(380+Math.random()*520,.12,'sine',.05);if(b.e)burst(ev.clientX,ev.clientY,[b.e,'✨'],8);break}}});
+function tick(t){requestAnimationFrame(tick);if(!W||m.classList.contains('hide')){last=t;return}
+ const dt=Math.min(.05,(t-last)/1000);last=t;x.clearRect(0,0,W,H);if(bs.length<N()&&Math.random()<.15)bs.push(mk(0));
+ bs=bs.filter(b=>{b.y-=b.v*dt;b.ph+=dt;b.bx=b.x+Math.sin(b.ph)*b.w;if(b.y<-b.r-10)return false;
+  const g=x.createRadialGradient(b.bx-b.r*.35,b.y-b.r*.35,b.r*.1,b.bx,b.y,b.r);g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(.6,`rgba(${b.c},.10)`);g.addColorStop(1,`rgba(${b.c},.38)`);
+  x.beginPath();x.arc(b.bx,b.y,b.r,0,6.283);x.fillStyle=g;x.fill();x.strokeStyle=`rgba(${b.c},.65)`;x.lineWidth=1.5;x.stroke();
+  x.beginPath();x.arc(b.bx-b.r*.35,b.y-b.r*.35,b.r*.16,0,6.283);x.fillStyle='rgba(255,255,255,.55)';x.fill();
+  if(b.e){x.font=`${b.r*1.05}px serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(b.e,b.bx,b.y+b.r*.05)}return true});
+ pops=pops.filter(p=>{p.t+=dt*3;if(p.t>=1)return false;x.strokeStyle=`rgba(${p.c},${1-p.t})`;x.lineWidth=2;x.beginPath();x.arc(p.x,p.y,p.r*(1+p.t*.7),0,6.283);x.stroke();
+  for(let k=0;k<7;k++){const a=k*.9,d=p.r*(.6+p.t*1.6);x.fillStyle=`rgba(${p.c},${1-p.t})`;x.beginPath();x.arc(p.x+Math.cos(a)*d,p.y+Math.sin(a)*d,3*(1-p.t),0,6.283);x.fill()}return true})}
+requestAnimationFrame(tick)})();
+</script></body></html>
