@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fart Tycoon – World Domination</title>
+<meta name="claude:search" content="Fart Tycoon is a silly idle clicker game. Click the big fart button to earn fart coins, buy generators and upgrades, conquer a world map from your backyard to the whole planet, rebirth for prestige, and build the Universal Fart Machine. Cartoon green look, synthesized fart sounds. Similar to Cookie Clicker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#10200f;--card:#1b3318;--ink:#f3ffe0;--mut:#9bc48a;--acc:#9be22b;--gold:#ffd23f;--bad:#ff6b4a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(circle at 50% 0,hsl(var(--h,100) 45% 18%),var(--bg));color:var(--ink);font:15px system-ui,"Segoe UI",sans-serif;min-height:100vh}
+#app{display:flex;flex-wrap:wrap;gap:12px;padding:12px;max-width:1300px;margin:auto}
+section{background:var(--card);border-radius:16px;padding:12px;flex:1 1 320px;min-width:0}
+h1{margin:0 0 6px;font-size:22px;color:var(--acc)}h2{margin:10px 0 6px;font-size:15px;color:var(--gold)}
+.big{font-size:28px;font-weight:800}.mut{color:var(--mut);font-size:13px}
+#btn{height:300px;margin:10px 0;border-radius:16px;border:4px solid var(--acc);background:linear-gradient(#7fd0ff,#d8f5ff 70%);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+#v3{width:100%;height:100%;display:block}
+.row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#254a20;color:var(--ink);border:2px solid transparent;border-radius:10px;padding:8px;margin:5px 0;cursor:pointer;font:inherit}
+.row:disabled,.row.no{opacity:.45;cursor:not-allowed}.row:not(:disabled):not(.no):hover{border-color:var(--acc)}
+.row b{display:block}.row .e{font-size:26px}.row .r{margin-left:auto;text-align:right;white-space:nowrap}
+.map{position:relative;height:230px;border-radius:12px;background:radial-gradient(#2c6a8a,#123a52);overflow:hidden}
+.node{position:absolute;transform:translate(-50%,-50%);font-size:22px;border:2px solid #fff6;border-radius:50%;width:42px;height:42px;background:#0008;cursor:pointer;padding:0;line-height:1}
+.node.own{background:#3b8f1fcc;border-color:var(--acc)}.node.next{border-color:var(--gold);animation:pul 1s infinite}.node.lock{opacity:.35}
+@keyframes pul{50%{transform:translate(-50%,-50%) scale(1.2)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:5}
+#toast{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000c;border:2px solid var(--acc);padding:8px 14px;border-radius:12px;z-index:9;max-width:90vw;display:none;text-align:center}
+#gold{position:fixed;z-index:8;font-size:60px;cursor:pointer;display:none;animation:pul 0.6s infinite;filter:drop-shadow(0 0 12px var(--gold))}
+.shake{animation:sh .4s}@keyframes sh{0%,100%{transform:none}20%{transform:translate(calc(var(--s)*-1px),calc(var(--s)*1px))}40%{transform:translate(calc(var(--s)*1px),calc(var(--s)*-1px))}60%{transform:translate(calc(var(--s)*-1px),0)}80%{transform:translate(calc(var(--s)*1px),calc(var(--s)*1px))}}
+.ach{display:inline-block;margin:2px;padding:3px 7px;border-radius:8px;background:#254a20;font-size:12px}.ach.on{background:var(--gold);color:#222}
+#win{position:fixed;inset:0;background:#000d;z-index:20;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:20px}
+.pb{background:var(--gold);color:#222;border:0;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer;font-size:15px}.pb:disabled{opacity:.4}
+</style></head><body>
+<canvas id="fx"></canvas><div id="toast"></div><div id="gold">💨</div>
+<div id="win"><div><div style="font-size:90px">👑💨🌌</div><h1>FART EMPEROR OF THE UNIVERSE!</h1><p>The Universal Fart Machine has been unleashed. Every galaxy trembles.<br>You may keep farting forever.</p><button class="pb" onclick="document.getElementById('win').style.display='none'">Keep Farting</button></div></div>
+<div id="app">
+<section>
+<h1>💨 Fart Tycoon</h1>
+<div class="big"><span id="coins">0</span> 🪙</div>
+<div class="mut"><span id="cps">0</span>/sec · <span id="cpc">1</span>/click · ×<span id="mul">1</span> boost · <span id="ppl"></span></div>
+<div id="btn" role="button" aria-label="Fart"><canvas id="v3"></canvas></div>
+<div class="mut" style="text-align:center">Tap the cheeks! Total: <span id="tot">0</span></div>
+<h2>🗺️ World Domination (<span id="tn">1</span>/12)</h2>
+<div class="map" id="map"></div><div class="mut" id="tinfo" style="margin-top:6px">Tap the glowing spot to conquer it. Each territory = ×1.25 to everything.</div>
+<h2>♻️ Rebirth</h2>
+<div class="mut">Reset for permanent Fart Prestige Points (+5% to everything each). Gain: <b id="rbg">0</b> · Held: <b id="pp">0</b></div>
+<button class="pb" id="rb" style="margin-top:6px">Rebirth</button> <button class="pb" id="snd" style="background:#254a20;color:#fff">🔊</button>
+</section>
+<section><h2>🏭 Fart Machines</h2><div id="gens"></div></section>
+<section><div id="uni"></div><h2>⚡ Upgrades</h2><div id="ups"></div><h2>🏆 Achievements</h2><div id="achs"></div></section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const G=[["Tiny Whoopee","💨",15,.1],["Bean Burrito Stand","🌯",100,1],["Mega Fart Machine","🤖",1100,8],["Gas Factory","🏭",12e3,47],["Thunder Cheeks 3000","⛈️",13e4,260],["Nuclear Fart Plant","☢️",1.4e6,1400],["Golden Toilet Throne","🚽",2e7,7800],["Ultimate World Destroyer","🌋",3.3e8,44e3],["Cosmic Colon","🌌",5e9,26e4],["Black Hole Butt","🕳️",7.5e10,1.6e6]];
+const U=[["Double Fart Power","Clicks ×2",200,"k",2],["Mega Cheek Boost","Clicks ×3",5e3,"k",3],["Infinite Gas Tank","All farts ×1.5",5e4,"a",1.5],["Nuclear Fart Production","Nuclear Plants ×3",1.4e7,"g",3,5],["Golden Toilet Throne Polish","Thrones ×3",2e8,"g",3,6],["Legendary Gas Explosion","All farts ×2",1e9,"a",2],["World-Shaking Fart Amplifier","All farts ×3",5e10,"a",3],["Devil's Beans 😈 (SECRET)","Clicks ×6",666666,"k",6]];
+G.forEach((g,i)=>{U.push([g[0]+" Tune-Up","Output ×2",g[2]*10,"g",2,i]);U.push([g[0]+" Overclock","Output ×2",g[2]*100,"g",2,i])});
+const T=[["Backyard","🏡",0,12,70,"Grandpa Gus","Back in my day we farted uphill!"],["Neighborhood","🏘️",1e3,24,50,"Karen","I'm calling the HOA!"],["City","🏙️",2e4,36,65,"Mayor McGas","Nice smell. I mean, nice city."],["Country","🏛️",5e5,45,40,"General Toot","Salute the cheeks!"],["North America","🦅",1e7,18,28,"Chad Beanson","Bro, that's a legendary rip."],["Europe","🏰",5e7,48,22,"Sir Sniffsalot","Most unpleasant, old chap."],["Asia","🏯",2.5e8,70,32,"Master Toot","The wind carries your destiny."],["Africa","🦁",1e9,52,56,"Queen Bootina","Roar... cough... roar."],["South America","🌴",5e9,30,84,"El Gasolino","¡Ay caramba!"],["Oceania","🦘",2e10,82,76,"Bruce","Crikey, that's a beaut!"],["Antarctica","🐧",1e11,50,92,"Pingu","Noot noot... *gags*"],["Planet Earth","🌍",1e12,86,14,"The UN","We surrender. Please stop."]];
+const UCOST=1e14;
+const AC=[["First Fart","k",1],["Millionaire of Gas","t",1e6],["King of the Cheeks","k",1000],["The Human Thunderstorm","o4",10],["Destroyer of Toilets","o7",1],["Golden Cloud Catcher","gold",1],["Reborn & Reeking","rb",1],["Ruler of the Universe","win",1]];
+let s={c:0,t:0,run:0,k:0,own:G.map(_=>0),up:[],terr:1,pp:0,gold:0,rb:0,ach:[],win:0,snd:1};
+try{Object.assign(s,JSON.parse(localStorage.getItem("ft1")||"{}"))}catch(e){}
+let fz=0,ac=null,parts=[];
+const f=n=>{if(n<1e3)return n<10?n.toFixed(1):Math.floor(n)+"";const S=["","K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];let i=Math.min(11,Math.floor(Math.log10(n)/3));return (n/1e3**i).toFixed(2)+S[i]};
+const gm=i=>s.up.reduce((a,u)=>a*(U[u][3]=="g"&&U[u][5]==i?U[u][4]:1),1);
+const mult=()=>(1+.05*s.pp)*1.25**(s.terr-1)*s.up.reduce((a,u)=>a*(U[u][3]=="a"?U[u][4]:1),1)*(Date.now()<fz?7:1);
+const cps=()=>G.reduce((a,g,i)=>a+s.own[i]*g[3]*gm(i),0)*mult();
+const cpc=()=>s.up.reduce((a,u)=>a*(U[u][3]=="k"?U[u][4]:1),1)*mult()+cps()*.03;
+const cost=i=>Math.ceil(G[i][2]*1.15**s.own[i]);
+const rbGain=()=>Math.floor(Math.sqrt(s.run/1e8));
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",3000)}
+function fartOld(p,vol=.5){if(!s.snd)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime,o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),g=ac.createGain(),fl=ac.createBiquadFilter();
+const sq=p<.25,d=.12+p*.9+Math.random()*.15,f0=sq?350+Math.random()*250:70+Math.random()*80;
+o.type=sq?"square":"sawtooth";o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(sq?f0*.5:28+Math.random()*20,n+d);
+l.frequency.value=sq?30:14+Math.random()*20;lg.gain.value=f0*(sq?.15:.3);l.connect(lg);lg.connect(o.frequency);
+fl.type="lowpass";fl.frequency.value=sq?1800:500+p*600;g.gain.setValueAtTime(vol*(.4+p*.8),n);g.gain.exponentialRampToValueAtTime(.001,n+d);
+o.connect(fl);fl.connect(g);g.connect(ac.destination);o.start(n);l.start(n);o.stop(n+d);l.stop(n+d)}catch(e){}}
+function puff(x,y,p){spawn3d(p);const k=4+Math.floor(p*40);for(let i=0;i<k;i++)parts.push({x,y,vx:(Math.random()-.5)*(4+p*8),vy:-Math.random()*4-1,r:8+Math.random()*(14+p*30),a:.8})}
+function shake(p){cs=Math.max(cs,p);if(p<.3)return;document.body.style.setProperty("--s",3+p*14);document.body.classList.remove("shake");void document.body.offsetWidth;document.body.classList.add("shake")}
+const cv=$("fx"),cx=cv.getContext("2d");function rs(){cv.width=innerWidth;cv.height=innerHeight}rs();onresize=rs;
+(function loop(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(q=>q.a>0);for(const q of parts){q.x+=q.vx;q.y+=q.vy;q.vx*=.97;q.r+=.4;q.a-=.012;cx.fillStyle=`rgba(130,220,40,${Math.max(q.a,0)*.6})`;cx.beginPath();cx.arc(q.x,q.y,q.r,0,7);cx.fill()}requestAnimationFrame(loop)})();
+$("btn").onclick=e=>{const v=cpc();s.c+=v;s.t+=v;s.run+=v;s.k++;const p=Math.min(1,Math.log10(v+1)/9),r=e.currentTarget.getBoundingClientRect();fart(p);puff(r.left+r.width/2,r.top+r.height/2,p);shake(p);if(s.k==666)toast("😈 A secret upgrade stirs...")};
+// map
+const mp=$("map");T.forEach((t,i)=>{const b=document.createElement("button");b.className="node";b.style.left=t[3]+"%";b.style.top=t[4]+"%";b.textContent=t[1];b.onclick=()=>conquer(i);b.title=t[0];mp.appendChild(b)});
+function conquer(i){if(i<s.terr){toast(`${T[i][5]}: "${T[i][6]}"`);return}if(i>s.terr||s.c<T[i][2]){toast(i>s.terr?"Conquer the previous territory first!":`Need ${f(T[i][2])} 🪙 to conquer ${T[i][0]}`);return}s.c-=T[i][2];s.terr++;toast(`🏴 ${T[i][0]} conquered! ${T[i][5]}: "${T[i][6]}"`);fart(1,.9);shake(1);puff(innerWidth/2,innerHeight/2,1)}
+// shop
+const gd=$("gens");G.forEach((g,i)=>{const b=document.createElement("button");b.className="row";b.innerHTML=`<span class=e>${g[1]}</span><span><b>${g[0]}</b><span class=mut id=gi${i}></span></span><span class=r><b id=gc${i}></b><br><span id=go${i}></span></span>`;b.onclick=()=>{const c=cost(i);if(s.c>=c){s.c-=c;s.own[i]++;fart(.15+i/12,.3);puff(innerWidth/2,innerHeight/2,i/20)}};gd.appendChild(b)});
+let upKey="";
+function renderUp(){const vis=U.map((u,i)=>i).filter(i=>{const u=U[i];if(s.up.includes(i))return false;if(i==7)return s.k>=666;if(u[3]=="g"&&!s.own[u[5]])return false;return u[2]<=s.t*4+50}).sort((a,b)=>U[a][2]-U[b][2]);const k=vis.join();if(k!=upKey){upKey=k;$("ups").innerHTML=vis.length?vis.map(i=>`<button class=row data-u=${i}><span class=e>⚡</span><span><b>${U[i][0]}</b><span class=mut>${U[i][1]}</span></span><span class=r id=uc${i}>${f(U[i][2])} 🪙</span></button>`).join(""):'<div class=mut>Keep farting to unlock upgrades...</div>'}vis.forEach(i=>{const e=document.querySelector(`[data-u="${i}"]`);if(e)e.classList.toggle("no",s.c<U[i][2])})}
+$("ups").onclick=e=>{const b=e.target.closest("[data-u]");if(!b)return;const i=+b.dataset.u;if(s.c>=U[i][2]&&!s.up.includes(i)){s.c-=U[i][2];s.up.push(i);fart(.6,.5);shake(.5);toast("⚡ "+U[i][0]+"!");upKey=""}};
+$("rb").onclick=()=>{const g=rbGain();if(g<1){toast("Earn more before rebirthing (need ~100M this run).");return}if(!$("rb").dataset.c){$("rb").dataset.c=1;$("rb").textContent="Tap again to CONFIRM";setTimeout(()=>{delete $("rb").dataset.c;$("rb").textContent="Rebirth"},3000);return}
+Object.assign(s,{c:0,run:0,own:G.map(_=>0),up:[],terr:1,pp:s.pp+g,rb:s.rb+1});upKey="";delete $("rb").dataset.c;$("rb").textContent="Rebirth";toast(`♻️ Reborn! +${g} Prestige Points`)};
+$("snd").onclick=()=>{s.snd=!s.snd;$("snd").textContent=s.snd?"🔊":"🔇"};
+$("uni").onclick=e=>{if(e.target.closest("button")&&s.c>=UCOST&&!s.win){s.c-=UCOST;s.win=1;fart(1,1);shake(1);puff(innerWidth/2,innerHeight/2,1);$("win").style.display="flex"}};
+// golden
+function gsched(){setTimeout(()=>{const g=$("gold");g.style.left=10+Math.random()*80+"vw";g.style.top=15+Math.random()*60+"vh";g.style.display="block";setTimeout(()=>g.style.display="none",9000);gsched()},45e3+Math.random()*45e3)}
+$("gold").onclick=()=>{$("gold").style.display="none";s.gold++;fz=Date.now()+15e3;const b=cps()*60+cpc()*20;s.c+=b;s.t+=b;s.run+=b;fart(1,.8);shake(1);puff(innerWidth/2,innerHeight/2,1);toast(`✨ GOLDEN FART! +${f(b)} 🪙 and ×7 frenzy for 15s!`)};
+gsched();
+$("achs").innerHTML=AC.map((a,i)=>`<span class=ach id=ac${i}>${a[0]}</span>`).join("");
+const face=["😐","🙂","😏","😆","🤣","🤯","😈","👑"];let lastP=0;
+function ui(){const c=cps();$("coins").textContent=f(s.c);$("cps").textContent=f(c);$("cpc").textContent=f(cpc());$("mul").textContent=mult().toFixed(2);$("tot").textContent=f(s.t);$("tn").textContent=s.terr;$("pp").textContent=s.pp;$("rbg").textContent=rbGain();$("ppl").textContent=Date.now()<fz?"✨FRENZY ×7✨":"";
+setFace(Math.min(7,Math.floor(Math.log10(s.t+1)/2)));syncB();document.body.style.setProperty("--h",100+s.terr*12);
+G.forEach((g,i)=>{$("gc"+i).textContent=f(cost(i))+" 🪙";$("go"+i).textContent="x"+s.own[i];$("gi"+i).textContent=" +"+f(g[3]*gm(i)*mult())+"/s each";gd.children[i].classList.toggle("no",s.c<cost(i))});
+[...mp.children].forEach((b,i)=>{b.className="node "+(i<s.terr?"own":i==s.terr?"next":"lock")});
+if(s.terr<12)$("tinfo").textContent=`Next: ${T[s.terr][0]} ${T[s.terr][1]} — ${f(T[s.terr][2])} 🪙`;else $("tinfo").textContent="🌍 You own the PLANET!";
+$("uni").innerHTML=s.terr>=12?`<h2>🌌 The Final Machine</h2><button class="row ${s.c<UCOST?"no":""}"><span class=e>🌌</span><span><b>UNIVERSAL FART MACHINE</b><span class=mut>${s.win?"Unleashed! You rule the universe.":"Unleash the biggest fart in history"}</span></span><span class=r>${s.win?"✔":f(UCOST)+" 🪙"}</span></button>`:"";
+const st={k:s.k,t:s.t,o4:s.own[4],o7:s.own[7],gold:s.gold,rb:s.rb,win:s.win};
+AC.forEach((a,i)=>{if(st[a[1]]>=a[2]){if(!s.ach.includes(i)){s.ach.push(i);toast("🏆 Achievement: "+a[0])}$("ac"+i).classList.add("on")}});renderUp()}
+let n=0;setInterval(()=>{const c=cps()/10;s.c+=c;s.t+=c;s.run+=c;if(++n%12==0&&c>0&&Math.random()<.7){const p=Math.min(.6,Math.log10(c*10+1)/12);fart(p,.12);puff(Math.random()*innerWidth,innerHeight*.8,p/2)}ui();if(n%50==0)try{localStorage.setItem("ft1",JSON.stringify(s))}catch(e){}},100);
+// realistic fart: sputtering sawtooth buzz (jittery pitch, flutter gate) + wet noise, distorted
+function fart(p,vol=.5){if(!s.snd)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume();const n=ac.currentTime,d=.3+p*1.4+Math.random()*.3,o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),ws=ac.createWaveShaper(),fl=ac.createBiquadFilter(),M=ac.createGain(),ns=ac.createBufferSource(),ng=ac.createGain(),nf=ac.createBiquadFilter();
+const nb=ac.createBuffer(1,Math.ceil(ac.sampleRate*(d+.1)),ac.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;ns.buffer=nb;nf.type='bandpass';nf.frequency.value=500+Math.random()*400;nf.Q.value=.7;
+const cu=new Float32Array(256);for(let i=0;i<256;i++)cu[i]=Math.tanh((i/128-1)*5);ws.curve=cu;fl.type='lowpass';fl.frequency.value=380+p*500;fl.Q.value=2;
+const base=(p<.25?150:115-p*55)+Math.random()*30;o.type='sawtooth';o2.type='square';
+let t=0;o.frequency.setValueAtTime(base,n);o2.frequency.setValueAtTime(base*.5,n);g.gain.setValueAtTime(0,n);ng.gain.setValueAtTime(0,n);
+while(t<d){t+=.014+Math.random()*.014;const k=t/d,wob=1+.22*Math.sin(t*(11+p*6))+(Math.random()-.5)*.3,fq=Math.max(30,base*wob*(1-.4*k*k)+(k>.75?(Math.random()-.5)*45:0));o.frequency.linearRampToValueAtTime(fq,n+t);o2.frequency.linearRampToValueAtTime(fq*.5,n+t);
+const sp=(Math.random()<.28?.1:1)*Math.min(1,(1-k)*3.2+.15)*(k<.04?k*25:1);g.gain.linearRampToValueAtTime(sp,n+t);ng.gain.linearRampToValueAtTime(sp*(.3+Math.random()*.3),n+t)}
+g.gain.linearRampToValueAtTime(0,n+d+.06);ng.gain.linearRampToValueAtTime(0,n+d+.06);M.gain.value=vol*(.7+p*.9);
+o.connect(ws);o2.connect(ws);ws.connect(fl);fl.connect(g);g.connect(M);ns.connect(nf);nf.connect(ng);ng.connect(M);M.connect(ac.destination);o.start(n);o2.start(n);ns.start(n);o.stop(n+d+.1);o2.stop(n+d+.1);ns.stop(n+d+.1)}catch(e){}}
+// 3D scene
+let cs=0,kick=0,setFace=()=>{},spawn3d=()=>{},syncB=()=>{};
+if(window.THREE){try{
+const V=$('btn'),R=new THREE.WebGLRenderer({canvas:$('v3'),antialias:true,alpha:true}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,200);
+sc.add(new THREE.HemisphereLight(0xffffff,0x447733,.95));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(5,10,7);sc.add(dl);
+const M=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.55});
+const gr=new THREE.Mesh(new THREE.CylinderGeometry(9,9,.5,40),M(0x4a9a2a));gr.position.y=-.25;sc.add(gr);
+const hero=new THREE.Group(),sk=M(0xffb3a7),ch=[];
+[-1,1].forEach(x=>{const c=new THREE.Mesh(new THREE.SphereGeometry(1.1,24,18),sk);c.position.set(x*.95,1.3,0);hero.add(c);ch.push(c);const e=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),M(0xffffff));e.position.set(x*.95,1.75,.92);hero.add(e);const pu=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),M(0x111111));pu.position.set(x*.95+(x<0?.04:-.04),1.75,1.2);hero.add(pu)});
+sc.add(hero);const bl=[],cl=[],sg=new THREE.SphereGeometry(1,10,8);
+syncB=()=>{const tg=Math.min(60,(2+s.own.reduce((a,b)=>a+b,0)/2+s.terr*2)|0);while(bl.length<tg){const a=Math.random()*6.28,r=4.5+Math.random()*3.8,h=.6+Math.random()*(.6+s.terr*.45),m=new THREE.Mesh(new THREE.BoxGeometry(.8+Math.random()*.6,1,.8+Math.random()*.6),M(new THREE.Color().setHSL(Math.random(),.5,.6)));m.position.set(Math.cos(a)*r,0,Math.sin(a)*r);m.userData={h,t:0};m.scale.y=.01;sc.add(m);bl.push(m)}const k=1+s.terr*.12;gr.scale.set(k,1,k);gr.material.color.setHSL(.3-s.terr*.012,.5,.32)};
+setFace=i=>sk.color.setHSL(.02+i*.02,.85,.8-i*.03);
+spawn3d=p=>{kick=1;if(cl.length>150)return;const k=3+Math.floor(p*16);for(let i=0;i<k;i++){const m=new THREE.Mesh(sg,new THREE.MeshStandardMaterial({color:0x8fe02b,transparent:true,opacity:.7,roughness:1}));m.position.set((Math.random()-.5)*.6,1.1,-.3);m.scale.setScalar(.3+Math.random()*(.4+p));m.userData={v:new THREE.Vector3((Math.random()-.5)*.08*(1+p*3),.01+Math.random()*.04,.05+Math.random()*.1*(1+p*2)),l:1,g:.012+Math.random()*.01};sc.add(m);cl.push(m)}};
+function rz(){const w=V.clientWidth,h=V.clientHeight;if(!w)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}rz();addEventListener('resize',rz);
+let tm=0,cy=5,cz=12;(function an(){requestAnimationFrame(an);tm+=.016;kick*=.9;cs*=.92;if(R.domElement.width<10)rz();
+hero.rotation.y=Math.sin(tm*.6)*.25;hero.position.y=Math.abs(Math.sin(tm*2))*.08;ch.forEach((c,i)=>c.scale.setScalar(1+kick*.28*(i?1:.9)));
+cy+=(4+s.terr*.4-cy)*.05;cz+=(11+s.terr*.7-cz)*.05;cam.position.set((Math.random()-.5)*cs*.5,cy+(Math.random()-.5)*cs*.4,cz);cam.lookAt(0,1.5,0);
+bl.forEach(m=>{const u=m.userData;u.t=Math.min(1,u.t+.02);m.scale.y=Math.max(.01,u.h*u.t*(1+cs*.1*Math.sin(tm*40)));m.position.y=m.scale.y/2});
+for(let i=cl.length-1;i>=0;i--){const m=cl[i],u=m.userData;m.position.add(u.v);u.v.y*=.99;m.scale.multiplyScalar(1+u.g);u.l-=.012;m.material.opacity=Math.max(0,u.l)*.7;if(u.l<=0){sc.remove(m);m.material.dispose();cl.splice(i,1)}}
+R.render(sc,cam)})();
+}catch(e){console.error(e)}}
+ui();
+</script></body></html>
